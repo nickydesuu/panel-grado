@@ -481,4 +481,13 @@ export const EN: Record<string, string> = {
   "{n} aprobadas · {m} suspendidas": "{n} passed · {m} failed",
   "{n} sobre 10": "{n} out of 10",
   "{n} notas nuevas": "{n} new grades",
+
+  // --- 1.4.1 ---
+  "Media": "Average",
+  "Media de": "Average of",
+  "Mostrar en la lista": "Show in the list",
+  "Ocultar comentario": "Hide comment",
+  "Ocultar de la lista": "Hide from the list",
+  "Ocultas en la lista": "Hidden from the list",
+  "Ver comentario": "See comment",
 };

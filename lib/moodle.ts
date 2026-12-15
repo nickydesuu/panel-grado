@@ -322,10 +322,20 @@ export interface CourseGrades {
  * Notas de cada curso por la API REST (solo funciona si el centro tiene la API activada).
  * Devuelve todas las actividades del curso, con o sin nota (también las de cursos/meses anteriores).
  */
-export async function fetchMoodleGrades(cfg: MoodleConfig, courseIds: number[]): Promise<CourseGrades[]> {
+export async function fetchMoodleGrades(cfg: MoodleConfig, courseIds: number[]): Promise<{ courses: CourseGrades[]; dueDates: Record<string, number> }> {
   const token = await getToken(cfg);
   const site = await ws<{ userid: number }>(cfg, token, "core_webservice_get_site_info");
   const out: CourseGrades[] = [];
+  // Fechas límite de tareas y cuestionarios ("assign-12" → segundos), para las entregas anteriores
+  const dueDates: Record<string, number> = {};
+  try {
+    const r = await ws<{ courses: { assignments: { id: number; duedate: number }[] }[] }>(cfg, token, "mod_assign_get_assignments", { courseids: courseIds });
+    for (const c of r.courses ?? []) for (const a of c.assignments) if (a.duedate) dueDates[`assign-${a.id}`] = a.duedate;
+  } catch { /* sin fechas: se usa la de entrega */ }
+  try {
+    const r = await ws<{ quizzes: { id: number; timeclose: number }[] }>(cfg, token, "mod_quiz_get_quizzes_by_courses", { courseids: courseIds });
+    for (const q of r.quizzes ?? []) if (q.timeclose) dueDates[`quiz-${q.id}`] = q.timeclose;
+  } catch { /* idem */ }
   for (const courseId of courseIds) {
     try {
       const r = await ws<{ usergrades?: { gradeitems?: MoodleGradeItem[] }[] }>(
@@ -337,7 +347,7 @@ export async function fetchMoodleGrades(cfg: MoodleConfig, courseIds: number[]):
       out.push({ courseId, visible: !/nopermission|permission|permiso|perm[ií]s/i.test((e as Error).message), items: [] });
     }
   }
-  return out;
+  return { courses: out, dueDates };
 }
 
 

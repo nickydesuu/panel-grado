@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import { Award, ChevronDown, ExternalLink, FileText, ListChecks, MessageSquareText } from "lucide-react";
+import { Award, ChevronDown, ExternalLink, Eye, EyeOff, FileText, ListChecks, MessageSquareText } from "lucide-react";
 import type { GradeDTO, SubjectDTO } from "@/lib/types";
 import { fmt } from "@/lib/format";
 import { normalize } from "@/lib/subjects";
@@ -18,6 +18,7 @@ const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
   { key: "pending", label: "Sin nota todavía" },
 ];
 
+const HIDE_KEY = "panel_grades_hide";
 const fmt10 = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
 /** Media sobre 10 de las notas que la tienen. */
@@ -34,6 +35,18 @@ export function GradesView({ grades, subjects, query }: { grades: GradeDTO[]; su
   const [status, setStatus] = useState<StatusFilter>("all");
   const [subject, setSubject] = useState<string>("all");
   const [open, setOpen] = useState<string | null>(null);
+  // Ocultar aprobadas / suspendidas de la lista (se recuerda en este PC)
+  const [hide, setHide] = useState<{ passed: boolean; failed: boolean }>({ passed: false, failed: false });
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(HIDE_KEY) ?? "null"); if (v) setHide({ passed: !!v.passed, failed: !!v.failed }); } catch {}
+  }, []);
+  const toggleHide = (k: "passed" | "failed") => setHide((h) => {
+    const n = { ...h, [k]: !h[k] };
+    localStorage.setItem(HIDE_KEY, JSON.stringify(n));
+    return n;
+  });
+  // Media global: de todo o de una asignatura
+  const [avgOf, setAvgOf] = useState<string>("all");
 
   const subjectById = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
   // Solo asignaturas visibles
@@ -46,10 +59,12 @@ export function GradesView({ grades, subjects, query }: { grades: GradeDTO[]; su
       if (status === "passed" && g.passed !== true) return false;
       if (status === "failed" && g.passed !== false) return false;
       if (status === "pending" && g.grade !== null) return false;
+      if (hide.passed && g.passed === true) return false;
+      if (hide.failed && g.passed === false) return false;
       if (q && !normalize(`${g.name} ${subjectById.get(g.subjectId ?? "")?.code ?? ""}`).includes(q)) return false;
       return true;
     });
-  }, [visible, subject, status, query, subjectById]);
+  }, [visible, subject, status, query, subjectById, hide]);
 
   const groups = useMemo(() => {
     const m = new Map<string, GradeDTO[]>();
@@ -67,17 +82,34 @@ export function GradesView({ grades, subjects, query }: { grades: GradeDTO[]; su
     failed: graded.filter((g) => g.passed === false).length,
     pending: visible.filter((g) => g.grade === null).length,
   };
-  const avg = average(visible);
+  const avg = average(avgOf === "all" ? visible : visible.filter((g) => g.subjectId === avgOf));
   const hidden = subjects.filter((s) => s.gradesVisible === false);
   const withGrades = subjects.filter((s) => visible.some((g) => g.subjectId === s.id));
+  const withMarks = subjects.filter((s) => visible.some((g) => g.subjectId === s.id && g.outOf10 != null));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Resumen */}
       <section className="grid shrink-0 grid-cols-4 gap-3">
-        <Stat label={tr("Media global")} value={avg == null ? "–" : fmt10(avg)} unit={avg == null ? undefined : "/10"} tone={avg == null ? "muted" : avg >= 5 ? "ok" : "bad"} />
-        <Stat label={tr("Aprobadas")} value={String(counts.passed)} tone="ok" />
-        <Stat label={tr("Suspendidas")} value={String(counts.failed)} tone={counts.failed ? "bad" : "muted"} />
+        <Stat
+          label={avgOf === "all" ? tr("Media global") : tr("Media")}
+          value={avg == null ? "–" : fmt10(avg)}
+          unit={avg == null ? undefined : "/10"}
+          tone={avg == null ? "muted" : avg >= 5 ? "ok" : "bad"}
+          extra={
+            <select
+              value={avgOf}
+              onChange={(e) => setAvgOf(e.target.value)}
+              aria-label={tr("Media de")}
+              className="mt-1 h-6 max-w-[11rem] truncate rounded-md border border-white/10 bg-white/[0.04] px-1.5 text-[11px] text-slate-300 focus:border-accent/50 focus:outline-none [&>option]:bg-slate-900"
+            >
+              <option value="all">{tr("Todas las asignaturas")}</option>
+              {withMarks.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}
+            </select>
+          }
+        />
+        <Stat label={tr("Aprobadas")} value={String(counts.passed)} tone="ok" hidden={hide.passed} onToggle={() => toggleHide("passed")} />
+        <Stat label={tr("Suspendidas")} value={String(counts.failed)} tone={counts.failed ? "bad" : "muted"} hidden={hide.failed} onToggle={() => toggleHide("failed")} />
         <Stat label={tr("Entregadas sin nota")} value={String(counts.pending)} tone="muted" />
       </section>
 
@@ -155,16 +187,24 @@ export function GradesView({ grades, subjects, query }: { grades: GradeDTO[]; su
                                   : date ? tr("Entregada el {fecha} · pendiente de nota", { fecha: fmt(date, { day: "numeric", month: "short", year: "numeric" }) }) : tr("Entregada · pendiente de nota")}
                               </p>
                             </div>
-                            {g.feedback && (
-                              <button onClick={() => setOpen(isOpen ? null : g.id)} title={tr("Comentarios del profesor")} className="flex h-7 items-center gap-1 rounded-md px-1.5 text-slate-500 hover:bg-white/5 hover:text-slate-200">
-                                <MessageSquareText className="h-3.5 w-3.5" />
-                                <ChevronDown className={clsx("h-3 w-3 transition", isOpen && "rotate-180")} />
-                              </button>
-                            )}
                             {g.url && (
                               <a href={g.url} target="_blank" rel="noreferrer" title={tr("Abrir en Moodle")} className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-white/5 hover:text-accent">
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </a>
+                            )}
+                            {g.feedback && (
+                              <button
+                                onClick={() => setOpen(isOpen ? null : g.id)}
+                                title={tr("Comentarios del profesor")}
+                                className={clsx(
+                                  "flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-[11px] transition",
+                                  isOpen ? "border-accent/40 bg-accent/10 text-accent" : "border-white/10 text-slate-300 hover:border-accent/40 hover:text-white",
+                                )}
+                              >
+                                <MessageSquareText className="h-3.5 w-3.5" />
+                                {isOpen ? tr("Ocultar comentario") : tr("Ver comentario")}
+                                <ChevronDown className={clsx("h-3 w-3 transition", isOpen && "rotate-180")} />
+                              </button>
                             )}
                             <GradeBadge g={g} />
                           </div>
@@ -202,14 +242,33 @@ export function GradeBadge({ g, small }: { g: Pick<GradeDTO, "grade" | "passed" 
   );
 }
 
-function Stat({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone: "ok" | "bad" | "muted" }) {
+function Stat({ label, value, unit, tone, extra, hidden, onToggle }: {
+  label: string; value: string; unit?: string; tone: "ok" | "bad" | "muted";
+  extra?: React.ReactNode;
+  /** Botón de ojo: ocultar / mostrar esas notas en la lista. */
+  hidden?: boolean; onToggle?: () => void;
+}) {
   return (
-    <div className="glass flex items-center gap-4 px-5 py-4">
+    <div className={clsx("glass relative flex items-center gap-4 px-5 py-4 transition-opacity", hidden && "opacity-60")}>
       <span className={clsx("text-3xl font-extralight tabular-nums", tone === "ok" ? "text-emerald-300" : tone === "bad" ? "text-rose-300" : "text-slate-200")}>
         {value}
         {unit && <span className="ml-0.5 text-sm text-slate-500">{unit}</span>}
       </span>
-      <span className="text-[12.5px] text-slate-400">{label}</span>
+      <div className="min-w-0">
+        <span className="block text-[12.5px] text-slate-400">{label}</span>
+        {hidden && <span className="block text-[10.5px] text-slate-500">{tr("Ocultas en la lista")}</span>}
+        {extra}
+      </div>
+      {onToggle && (
+        <button
+          onClick={onToggle}
+          title={hidden ? tr("Mostrar en la lista") : tr("Ocultar de la lista")}
+          aria-pressed={hidden}
+          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-white/5 hover:text-slate-200"
+        >
+          {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+        </button>
+      )}
     </div>
   );
 }

@@ -481,4 +481,13 @@ export const CA: Record<string, string> = {
   "{n} aprobadas · {m} suspendidas": "{n} aprovades · {m} suspeses",
   "{n} sobre 10": "{n} sobre 10",
   "{n} notas nuevas": "{n} notes noves",
+
+  // --- 1.4.1 ---
+  "Media": "Mitjana",
+  "Media de": "Mitjana de",
+  "Mostrar en la lista": "Mostra a la llista",
+  "Ocultar comentario": "Amaga el comentari",
+  "Ocultar de la lista": "Amaga de la llista",
+  "Ocultas en la lista": "Amagades a la llista",
+  "Ver comentario": "Mostra el comentari",
 };

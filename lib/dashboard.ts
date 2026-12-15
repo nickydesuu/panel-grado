@@ -21,7 +21,7 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
     prisma.note.findMany({ where: { userId }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] }),
     publicSettings(userId),
     prisma.taskType.findMany({ where: { userId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    prisma.grade.findMany({ where: { userId, OR: [{ submitted: true }, { grade: { not: null } }] }, orderBy: [{ gradedAt: "desc" }, { submittedAt: "desc" }] }),
+    prisma.grade.findMany({ where: { userId, OR: [{ submitted: true }, { grade: { not: null } }, { feedback: { not: null } }] }, orderBy: [{ gradedAt: "desc" }, { submittedAt: "desc" }] }),
     prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 200 }),
   ]);
 

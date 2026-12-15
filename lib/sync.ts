@@ -166,9 +166,10 @@ async function syncMoodle(userId: string, changes: Changes) {
 async function syncGrades(userId: string, cfg: MoodleConfig, changes: Changes) {
   const subjects = await prisma.subject.findMany({ where: { userId, active: true, moodleCourseId: { not: null } } });
   if (!subjects.length) return { graded: 0 };
-  const result = await fetchMoodleGrades(cfg, subjects.map((s) => s.moodleCourseId!));
+  const { courses: result, dueDates } = await fetchMoodleGrades(cfg, subjects.map((s) => s.moodleCourseId!));
   const old = new Map((await prisma.grade.findMany({ where: { userId } })).map((g) => [g.itemId, g]));
   const tasks = await prisma.task.findMany({ where: { userId, moodleId: { not: null } }, select: { moodleId: true, status: true, completedAt: true } });
+  const pastSubmitted: { subjectId: string; name: string; module: string; moodleId: string; submittedAt: Date | null; gradedAt: Date | null; url: string | null }[] = [];
   const taskByMoodleId = new Map(tasks.map((t) => [t.moodleId!, t]));
   let graded = 0;
 
@@ -203,6 +204,9 @@ async function syncGrades(userId: string, cfg: MoodleConfig, changes: Changes) {
       };
       const prev = old.get(it.id);
       if (info.grade) graded++;
+      if (!task && data.submitted && (it.itemmodule === "assign" || it.itemmodule === "quiz")) {
+        pastSubmitted.push({ subjectId: subject.id, name: data.name, module: it.itemmodule, moodleId: `${it.itemmodule}-${it.iteminstance}`, submittedAt, gradedAt: data.gradedAt, url: data.url });
+      }
       if (prev) {
         await prisma.grade.update({ where: { id: prev.id }, data });
         if (info.grade && prev.grade !== info.grade) changes.newGrades.push(`${subject.code}: ${data.name} — ${info.grade}`);
@@ -213,7 +217,45 @@ async function syncGrades(userId: string, cfg: MoodleConfig, changes: Changes) {
       }
     }
   }
+  await addPastSubmissions(userId, pastSubmitted, dueDates);
   return { graded };
+}
+
+/**
+ * Entregas anteriores a la fecha de corte: se añaden como tareas ENTREGADAS para que salgan en
+ * el dashboard (pestaña Entregadas, gráficas, calendario). No generan avisos.
+ * Si ya hay una tarea igual (mismo título y asignatura, p. ej. del calendario) se enlaza con ella.
+ */
+async function addPastSubmissions(
+  userId: string,
+  items: { subjectId: string; name: string; module: string; moodleId: string; submittedAt: Date | null; gradedAt: Date | null; url: string | null }[],
+  dueDates: Record<string, number>,
+) {
+  if (!items.length) return;
+  const mine = await prisma.task.findMany({ where: { userId, moodleId: null }, select: { id: true, title: true, subjectId: true } });
+  for (const it of items) {
+    if (await prisma.task.findUnique({ where: { userId_moodleId: { userId, moodleId: it.moodleId } }, select: { id: true } })) continue;
+    const twin = mine.find((t) => t.subjectId === it.subjectId && normalize(t.title) === normalize(it.name));
+    if (twin) {
+      await prisma.task.update({ where: { id: twin.id }, data: { moodleId: it.moodleId } });
+      continue;
+    }
+    const due = dueDates[it.moodleId] ? new Date(dueDates[it.moodleId] * 1000) : it.submittedAt ?? it.gradedAt;
+    await prisma.task.create({
+      data: {
+        userId,
+        title: it.name,
+        type: it.module === "quiz" ? "quiz" : /examen|exam|prova/i.test(it.name) ? "exam" : "assign",
+        dueAt: due,
+        url: it.url,
+        source: "MOODLE",
+        moodleId: it.moodleId,
+        subjectId: it.subjectId,
+        status: "SUBMITTED",
+        completedAt: it.submittedAt ?? it.gradedAt ?? due ?? new Date(),
+      },
+    });
+  }
 }
 
 /* ---------------------------- notificaciones ---------------------------- */
