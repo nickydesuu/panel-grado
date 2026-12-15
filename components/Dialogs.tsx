@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { AlertTriangle, CheckCircle2, Info, Trash2, X, XCircle } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 /**
  * Diálogos y notificaciones del panel (en lugar de los confirm()/alert() nativos de Edge).
@@ -63,7 +64,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
 }
 
 function ConfirmDialog({
-  title, message, confirmLabel = "Aceptar", cancelLabel = "Cancelar", danger, onClose,
+  title, message, confirmLabel = tr("Aceptar"), cancelLabel = tr("Cancelar"), danger, onClose,
 }: ConfirmOptions & { onClose: (v: boolean) => void }) {
   const okRef = useRef<HTMLButtonElement>(null);
 

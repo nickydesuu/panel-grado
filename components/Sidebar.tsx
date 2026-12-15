@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { DashboardData, SyncLogDTO, TaskDTO } from "@/lib/types";
 import { timeAgo } from "@/lib/format";
+import { currentLocale, tr } from "@/lib/i18n";
 
 export type NavKey = "dashboard" | "calendario" | "apuntes" | "ajustes";
 
@@ -67,9 +68,9 @@ export function Sidebar({
         <p className="mt-3 max-w-full truncate text-[15px] font-normal text-white">{data.user.displayName}</p>
         {data.user.course && <p className="max-w-full truncate text-[11px] tracking-wide text-slate-400">{data.user.course}</p>}
         <div className="mt-4 grid w-full grid-cols-3 divide-x divide-white/5 text-center">
-          <Stat icon={ClipboardList} value={open} label="Abiertas" />
-          <Stat icon={School} value={subjectCount} label="Módulos" />
-          <Stat icon={GraduationCap} value={exams} label="Exámenes" />
+          <Stat icon={ClipboardList} value={open} label={tr("Abiertas")} />
+          <Stat icon={School} value={subjectCount} label={tr("Módulos")} />
+          <Stat icon={GraduationCap} value={exams} label={tr("Exámenes")} />
         </div>
       </div>
 
@@ -86,38 +87,38 @@ export function Sidebar({
           >
             {active === key && <span className="absolute left-0 top-2 h-6 w-0.5 rounded-full bg-accent shadow-[0_0_8px] shadow-accent" />}
             <Icon className="h-4 w-4" strokeWidth={1.5} />
-            {label}
+            {tr(label)}
           </button>
         ))}
       </nav>
 
       {/* Estado de sincronización */}
       <div className={"mx-3 mb-3 mt-auto rounded-xl border border-white/5 bg-white/[0.03] p-3"}>
-        <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">Sincronización</p>
+        <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">{tr("Sincronización")}</p>
         <p className="mb-2 text-[10.5px] leading-snug text-slate-500">
           {data.config.autoSync ? (
             <>
-              <span className="text-emerald-300/90">Automática {syncEveryLabel(data.config.syncEveryMin)}</span>
-              {data.config.createFrom && <> · nuevas desde el {new Date(data.config.createFrom).toLocaleDateString("es-ES")}</>}
+              <span className="text-emerald-300/90">{tr("Automática {cada}", { cada: syncEveryLabel(data.config.syncEveryMin) })}</span>
+              {data.config.createFrom && <> · {tr("nuevas desde el {fecha}", { fecha: new Date(data.config.createFrom).toLocaleDateString(currentLocale()) })}</>}
             </>
           ) : (
-            "Solo manual (botón)"
+            tr("Solo manual (botón)")
           )}
         </p>
         <SyncRow
           icon={Rss}
-          label="Calendario"
+          label={tr("Calendario")}
           log={data.lastSync.find((l) => l.source === "ICAL")}
           configured={data.config.hasCalendar}
-          missing="Sin configurar (Ajustes)"
+          missing={tr("Sin configurar (Ajustes)")}
           now={data.now}
         />
         <SyncRow
           icon={School}
-          label="Moodle"
+          label={tr("Moodle")}
           log={data.lastSync.find((l) => l.source === "MOODLE")}
           configured={data.config.hasMoodleCreds}
-          missing="Sin configurar (Ajustes)"
+          missing={tr("Sin configurar (Ajustes)")}
           now={data.now}
         />
         <button
@@ -126,13 +127,13 @@ export function Sidebar({
           className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-accent/30 bg-accent/10 text-xs font-medium text-accent transition hover:bg-accent/20 disabled:opacity-60"
         >
           <RefreshCw className={clsx("h-3.5 w-3.5", syncing && "animate-spin")} />
-          {syncing ? "Sincronizando…" : "Sincronizar ahora"}
+          {syncing ? tr("Sincronizando…") : tr("Sincronizar ahora")}
         </button>
         <button
           onClick={logout}
           className="mt-2 flex h-8 w-full items-center justify-center gap-2 rounded-lg text-[11.5px] text-slate-500 transition hover:bg-white/5 hover:text-slate-200"
         >
-          <LogOut className="h-3.5 w-3.5" /> Cerrar sesión ({data.user.username})
+          <LogOut className="h-3.5 w-3.5" /> {tr("Cerrar sesión ({usuario})", { usuario: data.user.username })}
         </button>
       </div>
     </aside>
@@ -140,9 +141,9 @@ export function Sidebar({
 }
 
 function syncEveryLabel(min: number): string {
-  if (min >= 1440) return "una vez al día";
-  if (min >= 60) return min === 60 ? "cada hora" : `cada ${min / 60} horas`;
-  return `cada ${min} min`;
+  if (min >= 1440) return tr("una vez al día");
+  if (min >= 60) return min === 60 ? tr("cada hora") : tr("cada {n} horas", { n: min / 60 });
+  return tr("cada {n} min", { n: min });
 }
 
 function Stat({ icon: Icon, value, label }: { icon: typeof LayoutDashboard; value: number; label: string }) {
@@ -173,7 +174,7 @@ function SyncRow({
           {!log && <span className="h-2 w-2 rounded-full bg-slate-600" />}
         </div>
         <p className={clsx("truncate text-[10.5px]", err ? "text-rose-300/80" : "text-slate-500")}>
-          {!configured ? missing : log ? (err ? log.message : `${timeAgo(log.finishedAt ?? log.startedAt, now)} · +${log.created} ~${log.updated}`) : "Nunca sincronizado"}
+          {!configured ? missing : log ? (err ? tr(log.message ?? "") : `${timeAgo(log.finishedAt ?? log.startedAt, now)} · +${log.created} ~${log.updated}`) : tr("Nunca sincronizado")}
         </p>
       </div>
     </div>

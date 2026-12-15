@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { TaskDTO } from "@/lib/types";
 import { addDaysKey, dayKey, fmt, weekStartKey } from "@/lib/format";
 import { Panel } from "./Panel";
+import { tr } from "@/lib/i18n";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
@@ -42,7 +43,7 @@ export function MiniCalendar({ tasks, now, highlight }: { tasks: TaskDTO[]; now:
   return (
     <Panel
       icon={CalendarDays}
-      title="Calendario"
+      title={tr("Calendario")}
       highlight={highlight}
       className="shrink-0"
       bodyClassName="px-4 pb-3 pt-2"
@@ -55,7 +56,7 @@ export function MiniCalendar({ tasks, now, highlight }: { tasks: TaskDTO[]; now:
       }
     >
       <div className="grid grid-cols-7 text-center text-[10px] font-medium uppercase tracking-wider text-slate-500">
-        {WEEKDAYS.map((d) => <span key={d} className="py-1">{d}</span>)}
+        {WEEKDAYS.map((d, i) => <span key={i} className="py-1">{tr(["L", "M", "X", "J", "V", "S", "D"][i])}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-y-0.5">
         {days.map((d) => {
@@ -91,7 +92,7 @@ export function MiniCalendar({ tasks, now, highlight }: { tasks: TaskDTO[]; now:
       </div>
       <div className="mt-2 h-[52px] overflow-hidden border-t border-white/5 pt-2">
         {selectedTasks.length === 0 ? (
-          <p className="text-[11px] text-slate-500">{selected ? `${fmt(`${selected}T12:00:00Z`, { weekday: "long", day: "numeric", month: "long" })} · sin entregas` : ""}</p>
+          <p className="text-[11px] text-slate-500">{selected ? `${fmt(`${selected}T12:00:00Z`, { weekday: "long", day: "numeric", month: "long" })} · ${tr("sin entregas")}` : ""}</p>
         ) : (
           <ul className="thin-scroll h-full space-y-1 overflow-y-auto pr-1">
             {selectedTasks.map((t) => (

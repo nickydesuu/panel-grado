@@ -30,6 +30,45 @@ let baseUrl = "";
 let quitting = false;
 let hideNoticeShown = false;
 
+/* ------------------------------ idioma (bandeja, avisos y diálogos) ------------------------------ */
+
+const MAIN_TEXT = {
+  es: {
+    startFail: "Panel Grado no ha podido arrancar", log: "Registro",
+    pickFile: "Selecciona el documento de la tarea", pickFolder: "Elige la carpeta de tu bóveda de Obsidian",
+    docs: "Documentos (Word, PDF, PowerPoint, Excel…)", all: "Todos los archivos",
+    updTitle: "Panel Grado {v} lista", updBody: "Ve a Ajustes → Actualizaciones para instalarla (o se instalará sola al salir).",
+    hideTitle: "Panel Grado sigue abierto", hideBody: "Está en la bandeja del sistema. Para cerrarlo del todo: clic derecho en el icono → Salir.",
+    open: "Abrir Panel Grado", sync: "Sincronizar ahora", quit: "Salir",
+  },
+  ca: {
+    startFail: "Panel Grado no s'ha pogut iniciar", log: "Registre",
+    pickFile: "Selecciona el document de la tasca", pickFolder: "Tria la carpeta de la teva volta d'Obsidian",
+    docs: "Documents (Word, PDF, PowerPoint, Excel…)", all: "Tots els fitxers",
+    updTitle: "Panel Grado {v} a punt", updBody: "Ves a Configuració → Actualitzacions per instal·lar-la (o s'instal·larà sola en sortir).",
+    hideTitle: "Panel Grado continua obert", hideBody: "És a la safata del sistema. Per tancar-lo del tot: clic dret a la icona → Surt.",
+    open: "Obre Panel Grado", sync: "Sincronitza ara", quit: "Surt",
+  },
+  en: {
+    startFail: "Panel Grado could not start", log: "Log",
+    pickFile: "Select the task document", pickFolder: "Choose your Obsidian vault folder",
+    docs: "Documents (Word, PDF, PowerPoint, Excel…)", all: "All files",
+    updTitle: "Panel Grado {v} ready", updBody: "Go to Settings → Updates to install it (or it will install itself when you quit).",
+    hideTitle: "Panel Grado is still running", hideBody: "It is in the system tray. To close it completely: right-click the icon → Quit.",
+    open: "Open Panel Grado", sync: "Sync now", quit: "Quit",
+  },
+};
+const langFile = () => path.join(app.getPath("userData"), "language.txt");
+let lang = (() => {
+  try {
+    const l = fs.readFileSync(langFile(), "utf8").trim();
+    return MAIN_TEXT[l] ? l : "es";
+  } catch {
+    return "es";
+  }
+})();
+const T = (k, v) => MAIN_TEXT[lang][k].replace("{v}", v ?? "");
+
 /* ------------------------------ registro ------------------------------ */
 
 const logDir = path.join(app.getPath("userData"), "logs");
@@ -54,15 +93,15 @@ if (!app.requestSingleInstanceLock()) {
 
 function fatal(err) {
   console.error("[fatal]", err);
-  dialog.showErrorBox("Panel Grado no ha podido arrancar", `${err?.message ?? err}\n\nRegistro: ${path.join(logDir, "main.log")}`);
+  dialog.showErrorBox(T("startFail"), `${err?.message ?? err}\n\n${T("log")}: ${path.join(logDir, "main.log")}`);
   app.exit(1);
 }
 
 /* ------------------------------ puente para el servidor ------------------------------ */
 
-const DOC_FILTERS = [
-  { name: "Documentos (Word, PDF, PowerPoint, Excel…)", extensions: ["docx", "doc", "odt", "rtf", "pdf", "pptx", "ppt", "xlsx", "xls", "txt", "md"] },
-  { name: "Todos los archivos", extensions: ["*"] },
+const docFilters = () => [
+  { name: T("docs"), extensions: ["docx", "doc", "odt", "rtf", "pdf", "pptx", "ppt", "xlsx", "xls", "txt", "md"] },
+  { name: T("all"), extensions: ["*"] },
 ];
 
 globalThis.__panelHost = {
@@ -80,16 +119,16 @@ globalThis.__panelHost = {
   },
   async pickFile(initialPath) {
     const r = await dialog.showOpenDialog(focusedWindow(), {
-      title: "Selecciona el documento de la tarea",
+      title: T("pickFile"),
       defaultPath: initialPath && fs.existsSync(path.dirname(initialPath)) ? path.dirname(initialPath) : app.getPath("documents"),
       properties: ["openFile"],
-      filters: DOC_FILTERS,
+      filters: docFilters(),
     });
     return r.canceled ? null : r.filePaths[0];
   },
   async pickFolder(initialPath) {
     const r = await dialog.showOpenDialog(focusedWindow(), {
-      title: "Elige la carpeta de tu bóveda de Obsidian",
+      title: T("pickFolder"),
       defaultPath: initialPath && fs.existsSync(initialPath) ? initialPath : app.getPath("documents"),
       properties: ["openDirectory"],
     });
@@ -104,6 +143,12 @@ globalThis.__panelHost = {
     n.show();
   },
   /** Solo en la app instalada (con su desinstalador al lado del .exe). */
+  setLanguage(l) {
+    if (!MAIN_TEXT[l] || l === lang) return;
+    lang = l;
+    try { fs.writeFileSync(langFile(), l); } catch {}
+    if (tray) tray.setContextMenu(trayMenu());
+  },
   canUninstall: () => app.isPackaged && fs.existsSync(uninstallerPath()),
   /**
    * Abre el desinstalador de Windows y cierra la app (si no, sus archivos estarían en uso).
@@ -154,7 +199,7 @@ function setupUpdater() {
     Object.assign(updateState, { status: "downloaded", version: i.version, percent: 100 });
     if (updateNotified !== i.version) {
       updateNotified = i.version;
-      globalThis.__panelHost.notify(`Panel Grado ${i.version} lista`, "Ve a Ajustes → Actualizaciones para instalarla (o se instalará sola al salir).");
+      globalThis.__panelHost.notify(T("updTitle", i.version), T("updBody"));
     }
   });
   autoUpdater.on("error", (e) => Object.assign(updateState, { status: "error", error: friendlyUpdateError(e) }));
@@ -283,7 +328,7 @@ function createWindow() {
     win.hide();
     if (!hideNoticeShown) {
       hideNoticeShown = true;
-      globalThis.__panelHost.notify("Panel Grado sigue abierto", "Está en la bandeja del sistema. Para cerrarlo del todo: clic derecho en el icono → Salir.");
+      globalThis.__panelHost.notify(T("hideTitle"), T("hideBody"));
     }
   });
 
@@ -309,26 +354,28 @@ function showWindow() {
   win.focus();
 }
 
-function createTray() {
-  tray = new Tray(iconPath);
-  tray.setToolTip("Panel Grado");
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Abrir Panel Grado", click: showWindow },
+function trayMenu() {
+  return Menu.buildFromTemplate([
+      { label: T("open"), click: showWindow },
       {
-        label: "Sincronizar ahora",
+        label: T("sync"),
         click: () => globalThis.__panelServer?.syncAll("manual").catch((e) => console.error("[sync]", e)),
       },
       { type: "separator" },
       {
-        label: "Salir",
+        label: T("quit"),
         click: () => {
           quitting = true;
           app.quit();
         },
       },
-    ]),
-  );
+  ]);
+}
+
+function createTray() {
+  tray = new Tray(iconPath);
+  tray.setToolTip("Panel Grado");
+  tray.setContextMenu(trayMenu());
   tray.on("click", showWindow);
 }
 

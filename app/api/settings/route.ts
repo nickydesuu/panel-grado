@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { rejectIfNotFromPanel } from "@/lib/local";
-import { publicSettings, updateSettings, type SettingsInput } from "@/lib/settings";
+import { publicSettings, rememberLanguage, updateSettings, type SettingsInput } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,9 @@ export async function PATCH(req: Request) {
   if (bad) return bad;
   const { user, denied } = await requireUser();
   if (denied) return denied;
-  const err = await updateSettings(user.id, (await req.json().catch(() => ({}))) as SettingsInput);
+  const input = (await req.json().catch(() => ({}))) as SettingsInput;
+  const err = await updateSettings(user.id, input);
   if (err) return NextResponse.json({ error: err }, { status: 400 });
+  if (input.language) await rememberLanguage(input.language);
   return NextResponse.json({ settings: await publicSettings(user.id) });
 }

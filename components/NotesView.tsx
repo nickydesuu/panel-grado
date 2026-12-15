@@ -8,6 +8,7 @@ import { fmt } from "@/lib/format";
 import { normalize } from "@/lib/subjects";
 import { Panel } from "./Panel";
 import { useDialogs } from "./Dialogs";
+import { tr } from "@/lib/i18n";
 
 type SaveState = "saved" | "saving" | "error";
 const SAVE_DELAY = 700;
@@ -110,11 +111,11 @@ export function NotesView({
   async function deleteNote(n: NoteDTO) {
     const inVault = vaultEnabled && Boolean(n.vaultPath);
     const ok = await confirm({
-      title: `¿Borrar la nota "${n.title || "Sin título"}"?`,
+      title: tr("¿Borrar la nota \"{v0}\"?", { v0: n.title || tr("Sin título") }),
       message: inVault
-        ? "Se eliminará del panel. Su copia en Obsidian irá a la papelera de la bóveda (.trash), por si la necesitas."
-        : "Se eliminará del panel y no se puede deshacer.",
-      confirmLabel: "Borrar",
+        ? tr("Se eliminará del panel. Su copia en Obsidian irá a la papelera de la bóveda (.trash), por si la necesitas.")
+        : tr("Se eliminará del panel y no se puede deshacer."),
+      confirmLabel: tr("Borrar"),
       danger: true,
     });
     if (!ok) return;
@@ -125,8 +126,8 @@ export function NotesView({
     setNotes(rest);
     setSelectedId(visible.find((x) => x.id !== n.id)?.id ?? null);
     const res = await fetch(`/api/notes/${n.id}`, { method: "DELETE" }).catch(() => null);
-    if (res?.ok) toast(inVault ? "Nota borrada · la copia de Obsidian está en .trash" : "Nota borrada", "success");
-    else toast("No se pudo borrar la nota", "error");
+    if (res?.ok) toast(inVault ? tr("Nota borrada · la copia de Obsidian está en .trash") : tr("Nota borrada"), "success");
+    else toast(tr("No se pudo borrar la nota"), "error");
   }
 
   function select(id: string) {
@@ -144,7 +145,7 @@ export function NotesView({
       {/* Lista de notas */}
       <Panel
         icon={NotebookPen}
-        title="Apuntes"
+        title={tr("Apuntes")}
         className="w-[340px] shrink-0"
         bodyClassName="flex flex-col"
         right={<span className="text-[11px] text-slate-500">{notes.length} {notes.length === 1 ? "nota" : "notas"}</span>}
@@ -157,17 +158,17 @@ export function NotesView({
             <Plus className="h-3.5 w-3.5" /> Nueva nota{filter !== "all" && filter !== "none" && subjectById.get(filter) ? ` de ${subjectById.get(filter)!.code}` : ""}
           </button>
           <div className="flex flex-wrap gap-1.5">
-            <FilterChip active={filter === "all"} onClick={() => setFilter("all")} label="Todas" />
+            <FilterChip active={filter === "all"} onClick={() => setFilter("all")} label={tr("Todas")} />
             {(filterSubjects.length ? filterSubjects : subjects).map((s) => (
               <FilterChip key={s.id} active={filter === s.id} onClick={() => setFilter(s.id)} label={s.code} color={s.color} />
             ))}
-            {notes.some((n) => !n.subjectId) && <FilterChip active={filter === "none"} onClick={() => setFilter("none")} label="Sin asignatura" />}
+            {notes.some((n) => !n.subjectId) && <FilterChip active={filter === "none"} onClick={() => setFilter("none")} label={tr("Sin asignatura")} />}
           </div>
         </div>
         <ul className="thin-scroll min-h-0 flex-1 overflow-y-auto">
           {visible.length === 0 && (
             <li className="px-4 py-10 text-center text-xs text-slate-500">
-              {notes.length ? "Ninguna nota coincide" : "Aún no tienes apuntes. Crea el primero con «Nueva nota»."}
+              {notes.length ? tr("Ninguna nota coincide") : tr("Aún no tienes apuntes. Crea el primero con «Nueva nota».")}
             </li>
           )}
           {visible.map((n) => {
@@ -185,7 +186,7 @@ export function NotesView({
                   {n.id === selectedId && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" />}
                   <div className="flex items-center gap-2">
                     {n.pinned && <Pin className="h-3 w-3 shrink-0 text-accent" />}
-                    <span className={clsx("truncate text-[13px]", n.title ? "text-slate-100" : "italic text-slate-500")}>{n.title || "Sin título"}</span>
+                    <span className={clsx("truncate text-[13px]", n.title ? "text-slate-100" : "italic text-slate-500")}>{n.title || tr("Sin título")}</span>
                   </div>
                   {snippet && <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-slate-400">{snippet}</p>}
                   <div className="mt-1.5 flex items-center gap-2 text-[10.5px] text-slate-500">
@@ -209,7 +210,7 @@ export function NotesView({
         {!note ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-slate-500">
             <NotebookPen className="h-8 w-8 text-slate-600" strokeWidth={1.25} />
-            {notes.length ? "Elige una nota de la lista" : "Crea tu primera nota"}
+            {notes.length ? tr("Elige una nota de la lista") : tr("Crea tu primera nota")}
             <button onClick={createNote} className="mt-1 flex h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-4 text-xs font-medium text-accent hover:bg-accent/20">
               <Plus className="h-3.5 w-3.5" /> Nueva nota
             </button>
@@ -223,23 +224,23 @@ export function NotesView({
                 className="h-8 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-xs text-slate-200 focus:border-accent/50 focus:outline-none [&>option]:bg-slate-900"
                 style={note.subjectId && subjectById.get(note.subjectId) ? { color: subjectById.get(note.subjectId)!.color } : undefined}
               >
-                <option value="">Sin asignatura</option>
+                <option value="">{tr("Sin asignatura")}</option>
                 {subjects.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}
               </select>
               <button
                 onClick={() => update(note.id, { pinned: !note.pinned })}
-                title={note.pinned ? "Desfijar" : "Fijar arriba de la lista"}
+                title={note.pinned ? tr("Desfijar") : tr("Fijar arriba de la lista")}
                 className={clsx("flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs transition", note.pinned ? "border-accent/40 bg-accent/10 text-accent" : "border-white/10 text-slate-400 hover:text-white")}
               >
                 {note.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                {note.pinned ? "Fijada" : "Fijar"}
+                {note.pinned ? tr("Fijada") : tr("Fijar")}
               </button>
               <span className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-500">
-                {save === "saving" && <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Guardando…</>}
-                {save === "saved" && <><Check className="h-3.5 w-3.5 text-emerald-400" /> Guardado</>}
-                {save === "error" && <span className="flex items-center gap-1.5 text-rose-300"><TriangleAlert className="h-3.5 w-3.5" /> No se ha podido guardar</span>}
+                {save === "saving" && <><Loader2 className="h-3.5 w-3.5 animate-spin" /> {tr("Guardando…")}</>}
+                {save === "saved" && <><Check className="h-3.5 w-3.5 text-emerald-400" /> {tr("Guardado")}</>}
+                {save === "error" && <span className="flex items-center gap-1.5 text-rose-300"><TriangleAlert className="h-3.5 w-3.5" /> {tr("No se ha podido guardar")}</span>}
               </span>
-              <button onClick={() => deleteNote(note)} title="Borrar nota" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/5 hover:text-rose-300">
+              <button onClick={() => deleteNote(note)} title={tr("Borrar nota")} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/5 hover:text-rose-300">
                 <Trash2 className="h-4 w-4" />
               </button>
             </header>
@@ -248,14 +249,14 @@ export function NotesView({
                 ref={titleRef}
                 value={note.title}
                 onChange={(e) => update(note.id, { title: e.target.value })}
-                placeholder="Título"
+                placeholder={tr("Título")}
                 maxLength={200}
                 className="w-full shrink-0 bg-transparent text-2xl font-light text-white placeholder:text-slate-600 focus:outline-none"
               />
               <textarea
                 value={note.content}
                 onChange={(e) => update(note.id, { content: e.target.value })}
-                placeholder={"Escribe tus apuntes aquí…\n\nPor ejemplo: comandos, conceptos para el examen, dudas para el profe…"}
+                placeholder={tr("Escribe tus apuntes aquí…\n\nPor ejemplo: comandos, conceptos para el examen, dudas para el profe…")}
                 spellCheck
                 className="thin-scroll mt-4 min-h-0 w-full flex-1 resize-none bg-transparent text-[14.5px] leading-relaxed text-slate-200 placeholder:text-slate-600 focus:outline-none"
               />
@@ -277,14 +278,14 @@ export function NotesView({
 /** "En Obsidian: Apuntes/Título.md", o por qué todavía no está. */
 function VaultBadge({ note, info }: { note: NoteDTO; info?: { status: string; path?: string | null; message?: string } }) {
   if (info?.status === "off") {
-    return <span className="truncate text-amber-300/80">No se encuentra la bóveda de Obsidian (revisa OBSIDIAN_VAULT en .env.local)</span>;
+    return <span className="truncate text-amber-300/80">{tr("No se encuentra la bóveda de Obsidian (revisa OBSIDIAN_VAULT en .env.local)")}</span>;
   }
   if (info?.status === "error") {
-    return <span className="truncate text-rose-300/80" title={info.message}>No se pudo copiar a Obsidian</span>;
+    return <span className="truncate text-rose-300/80" title={info.message}>{tr("No se pudo copiar a Obsidian")}</span>;
   }
-  if (!note.title.trim()) return <span className="truncate">Pon un título para guardarla en Obsidian</span>;
+  if (!note.title.trim()) return <span className="truncate">{tr("Pon un título para guardarla en Obsidian")}</span>;
   const p = info?.path ?? note.vaultPath;
-  if (!p) return <span className="truncate">Se copiará a Obsidian al guardar</span>;
+  if (!p) return <span className="truncate">{tr("Se copiará a Obsidian al guardar")}</span>;
   return (
     <span className="flex min-w-0 items-center gap-1 text-violet-300/80" title={p}>
       <Gem className="h-3 w-3 shrink-0" /> <span className="truncate">En Obsidian: {p.replace(/\\/g, "/")}</span>

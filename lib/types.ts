@@ -54,6 +54,7 @@ export interface SettingsDTO {
   launchAtLogin: boolean;
   appVersion: string;
   canUninstall: boolean; // app instalada: se puede desinstalar desde Ajustes
+  language: "es" | "ca" | "en";
 }
 
 export interface UserDTO {

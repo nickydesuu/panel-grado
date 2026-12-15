@@ -6,6 +6,7 @@ import { Eye, EyeOff, Image as ImageIcon, RotateCcw, Trash2, X } from "lucide-re
 import { DEFAULT_THEME, PRESETS, THEME_LABELS, type Theme } from "@/lib/theme";
 import type { SubjectDTO } from "@/lib/types";
 import { useTheme } from "./ThemeProvider";
+import { tr } from "@/lib/i18n";
 
 type ColorKey = { [K in keyof Theme]: Theme[K] extends string ? K : never }[keyof Theme];
 
@@ -33,10 +34,10 @@ function BackgroundPicker({ image, onChange }: { image: string | null; onChange:
     try {
       const res = await fetch("/api/background", { method: "POST", headers: { "Content-Type": file.type }, body: file });
       const json = await res.json();
-      if (!res.ok) setError(json.error ?? "No se pudo subir la imagen");
+      if (!res.ok) setError(json.error ? tr(json.error) : tr("No se pudo subir la imagen"));
       else onChange(json.url);
     } catch {
-      setError("No se pudo subir la imagen");
+      setError(tr("No se pudo subir la imagen"));
     } finally {
       setBusy(false);
     }
@@ -53,7 +54,7 @@ function BackgroundPicker({ image, onChange }: { image: string | null; onChange:
         className="flex h-28 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] bg-cover bg-center text-[11px] text-slate-500"
         style={image ? { backgroundImage: `url("${image}")` } : undefined}
       >
-        {!image && "Sin imagen: se usa el degradado con destellos"}
+        {!image && tr("Sin imagen: se usa el degradado con destellos")}
       </div>
       <div className="flex gap-2">
         <button
@@ -61,10 +62,10 @@ function BackgroundPicker({ image, onChange }: { image: string | null; onChange:
           disabled={busy}
           className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 text-xs font-medium text-accent hover:bg-accent/20 disabled:opacity-50"
         >
-          <ImageIcon className="h-3.5 w-3.5" /> {busy ? "Subiendo…" : image ? "Cambiar imagen…" : "Elegir imagen…"}
+          <ImageIcon className="h-3.5 w-3.5" /> {busy ? tr("Subiendo…") : image ? tr("Cambiar imagen…") : tr("Elegir imagen…")}
         </button>
         {image && (
-          <button onClick={remove} title="Quitar imagen de fondo" className="flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-xs text-slate-300 hover:text-rose-300">
+          <button onClick={remove} title={tr("Quitar imagen de fondo")} className="flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-xs text-slate-300 hover:text-rose-300">
             <Trash2 className="h-3.5 w-3.5" /> Quitar
           </button>
         )}
@@ -106,8 +107,8 @@ export function ThemeSettings({
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onMouseDown={onClose}>
       <aside onMouseDown={(e) => e.stopPropagation()} className="glass m-3 flex w-[360px] flex-col overflow-hidden" style={{ background: "color-mix(in srgb, var(--glass-tint) 92%, transparent)", backdropFilter: "blur(24px)" }}>
         <header className="flex items-center border-b border-white/5 px-5 py-3.5">
-          <h3 className="text-sm font-medium text-white">Colores</h3>
-          <button onClick={() => setTheme({ ...DEFAULT_THEME, ...keepImage(theme) })} title="Restablecer colores (la imagen de fondo se mantiene)" className="ml-auto flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-slate-400 hover:bg-white/5 hover:text-slate-200">
+          <h3 className="text-sm font-medium text-white">{tr("Colores")}</h3>
+          <button onClick={() => setTheme({ ...DEFAULT_THEME, ...keepImage(theme) })} title={tr("Restablecer colores (la imagen de fondo se mantiene)")} className="ml-auto flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-slate-400 hover:bg-white/5 hover:text-slate-200">
             <RotateCcw className="h-3.5 w-3.5" /> Restablecer
           </button>
           <button onClick={onClose} className="ml-1 rounded p-1 text-slate-500 hover:bg-white/5 hover:text-slate-200">
@@ -116,7 +117,7 @@ export function ThemeSettings({
         </header>
 
         <div className="thin-scroll flex-1 space-y-6 overflow-y-auto px-5 py-4">
-          <Section title="Temas">
+          <Section title={tr("Temas")}>
             <div className="grid grid-cols-2 gap-2">
               {PRESETS.map((p) => (
                 <button
@@ -132,48 +133,48 @@ export function ThemeSettings({
                       <span key={i} className="h-3.5 w-3.5 rounded-full border border-black/40" style={{ background: c }} />
                     ))}
                   </span>
-                  {p.name}
+                  {tr(p.name)}
                 </button>
               ))}
             </div>
           </Section>
 
-          <Section title="Imagen de fondo">
+          <Section title={tr("Imagen de fondo")}>
             <BackgroundPicker
               image={theme.bgImage}
               onChange={(url) => setTheme({ ...theme, bgImage: url, ...(url && !theme.bgImage ? { glowStrength: 0 } : {}) })}
             />
-            <Slider label={THEME_LABELS.glassOpacity} value={theme.glassOpacity} min={0} max={100} unit="%" onChange={(v) => set("glassOpacity", v)} />
+            <Slider label={tr(THEME_LABELS.glassOpacity)} value={theme.glassOpacity} min={0} max={100} unit="%" onChange={(v) => set("glassOpacity", v)} />
             {theme.bgImage && (
               <>
-                <Slider label={THEME_LABELS.bgImageDim} value={theme.bgImageDim} min={0} max={90} unit="%" onChange={(v) => set("bgImageDim", v)} />
-                <Slider label={THEME_LABELS.bgImageBlur} value={theme.bgImageBlur} min={0} max={20} unit="px" onChange={(v) => set("bgImageBlur", v)} />
+                <Slider label={tr(THEME_LABELS.bgImageDim)} value={theme.bgImageDim} min={0} max={90} unit="%" onChange={(v) => set("bgImageDim", v)} />
+                <Slider label={tr(THEME_LABELS.bgImageBlur)} value={theme.bgImageBlur} min={0} max={20} unit="px" onChange={(v) => set("bgImageBlur", v)} />
               </>
             )}
           </Section>
 
           {GROUPS.map((g) => (
-            <Section key={g.title} title={g.title}>
+            <Section key={g.title} title={tr(g.title)}>
               {g.keys.map((k) => (
-                <ColorRow key={k} label={THEME_LABELS[k]} value={theme[k]} onChange={(v) => set(k, v)} />
+                <ColorRow key={k} label={tr(THEME_LABELS[k])} value={theme[k]} onChange={(v) => set(k, v)} />
               ))}
             </Section>
           ))}
 
-          <Section title="Cristal">
-            <Slider label={THEME_LABELS.glassBlur} value={theme.glassBlur} min={0} max={32} unit="px" onChange={(v) => set("glassBlur", v)} />
-            <Slider label={THEME_LABELS.glowStrength} value={theme.glowStrength} min={0} max={60} unit="%" onChange={(v) => set("glowStrength", v)} />
+          <Section title={tr("Cristal")}>
+            <Slider label={tr(THEME_LABELS.glassBlur)} value={theme.glassBlur} min={0} max={32} unit="px" onChange={(v) => set("glassBlur", v)} />
+            <Slider label={tr(THEME_LABELS.glowStrength)} value={theme.glowStrength} min={0} max={60} unit="%" onChange={(v) => set("glowStrength", v)} />
           </Section>
 
-          <Section title="Asignaturas">
-            <p className="-mt-1 mb-1 text-[11px] text-slate-500">Color de cada módulo. El ojo la muestra u oculta (y la sincronización ignora las ocultas).</p>
+          <Section title={tr("Asignaturas")}>
+            <p className="-mt-1 mb-1 text-[11px] text-slate-500">{tr("Color de cada módulo. El ojo la muestra u oculta (y la sincronización ignora las ocultas).")}</p>
             {subjects.map((s) => (
               <div key={s.id} className={clsx("flex items-center gap-3 py-1", !s.active && "opacity-50")}>
                 <input type="color" value={s.color} onChange={(e) => onSubject(s.id, { color: e.target.value })} className="h-6 w-8 shrink-0" />
                 <span className="flex-1 truncate text-xs text-slate-300" title={s.name}>{s.code}</span>
                 <button
                   onClick={() => onSubject(s.id, { active: !s.active })}
-                  title={s.active ? "Ocultar asignatura" : "Mostrar asignatura"}
+                  title={s.active ? tr("Ocultar asignatura") : tr("Mostrar asignatura")}
                   className="rounded p-1 text-slate-500 hover:bg-white/5 hover:text-slate-200"
                 >
                   {s.active ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}

@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { t } from "@/lib/i18n";
 
 /** Piezas comunes del asistente y de Ajustes (mismo estilo de cristal que el resto del panel). */
 
@@ -68,8 +69,8 @@ export async function api<T = Record<string, unknown>>(url: string, method = "PO
   try {
     const res = await fetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });
     const json = (await res.json().catch(() => ({}))) as T & { error?: string };
-    return { ...json, ok_: res.ok, error: res.ok ? undefined : json.error ?? `Error ${res.status}` };
+    return { ...json, ok_: res.ok, error: res.ok ? undefined : json.error ? t(json.error) : `Error ${res.status}` };
   } catch {
-    return { ok_: false, error: "No se ha podido conectar con el panel" } as T & { error?: string; ok_: boolean };
+    return { ok_: false, error: t("No se ha podido conectar con el panel") } as T & { error?: string; ok_: boolean };
   }
 }

@@ -9,6 +9,7 @@ import { fmt, relativeDue } from "@/lib/format";
 import { normalize } from "@/lib/subjects";
 import { Panel } from "./Panel";
 import { useDialogs } from "./Dialogs";
+import { tr } from "@/lib/i18n";
 
 const TABS: { key: TaskStatus; label: string }[] = [
   { key: "PENDING", label: "Pendientes" },
@@ -49,7 +50,7 @@ export function TaskBoard({
   return (
     <Panel
       icon={ListTodo}
-      title="Gestor de tareas"
+      title={tr("Gestor de tareas")}
       highlight={highlight}
       bodyClassName="flex flex-col"
       right={
@@ -77,7 +78,7 @@ export function TaskBoard({
                 tab === key ? "text-white" : "text-slate-500 hover:text-slate-300",
               )}
             >
-              {label}
+              {tr(label)}
               <span className={clsx("rounded-full px-1.5 text-[10px] tabular-nums", tab === key ? "bg-accent/15 text-accent" : "bg-white/5 text-slate-500")}>{count}</span>
               {tab === key && <span className="absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />}
             </button>
@@ -89,7 +90,7 @@ export function TaskBoard({
         {list.length === 0 && (
           <li className="flex h-full flex-col items-center justify-center gap-2 py-16 text-sm text-slate-500">
             <Check className="h-6 w-6 text-emerald-400/60" strokeWidth={1.5} />
-            {query ? "Nada coincide con la búsqueda" : "No hay nada aquí"}
+            {query ? tr("Nada coincide con la búsqueda") : tr("No hay nada aquí")}
           </li>
         )}
         {list.map((t) => {
@@ -132,7 +133,7 @@ export function TaskBoard({
                 <select
                   value={t.progress}
                   onChange={(e) => onProgress(t.id, Number(e.target.value))}
-                  title="Progreso de la tarea"
+                  title={tr("Progreso de la tarea")}
                   className="h-7 shrink-0 cursor-pointer rounded-md border border-white/10 bg-white/[0.04] px-1.5 text-[11px] tabular-nums text-slate-200 focus:border-accent/50 focus:outline-none [&>option]:bg-slate-900"
                 >
                   {PROGRESS_STEPS.map((p) => (
@@ -154,41 +155,41 @@ export function TaskBoard({
               )}
               <div className="flex shrink-0 items-center gap-1">
                 {t.attachment && (
-                  <IconBtn title={`Abrir ${fileName(t.attachment)}`} onClick={() => onOpenDoc(t.id)} className="text-sky-300 hover:bg-sky-400/10">
+                  <IconBtn title={tr("Abrir {v0}", { v0: fileName(t.attachment) })} onClick={() => onOpenDoc(t.id)} className="text-sky-300 hover:bg-sky-400/10">
                     <FileText className="h-3.5 w-3.5" />
                   </IconBtn>
                 )}
                 {t.url && (
-                  <a href={t.url} target="_blank" rel="noreferrer" title={/moodle/i.test(t.url) ? "Abrir en Moodle" : `Abrir enlace: ${t.url}`} className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition hover:bg-white/5 hover:text-accent">
+                  <a href={t.url} target="_blank" rel="noreferrer" title={/moodle/i.test(t.url) ? tr("Abrir en Moodle") : tr("Abrir enlace: {url}", { url: t.url })} className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition hover:bg-white/5 hover:text-accent">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
                 {t.status === "PENDING" && (
-                  <IconBtn title="Empezar (en progreso)" onClick={() => onStatus(t.id, "IN_PROGRESS")} className="hover:text-accent2">
+                  <IconBtn title={tr("Empezar (en progreso)")} onClick={() => onStatus(t.id, "IN_PROGRESS")} className="hover:text-accent2">
                     <Play className="h-3.5 w-3.5" />
                   </IconBtn>
                 )}
                 {!done ? (
-                  <IconBtn title="Marcar como entregada" onClick={() => onStatus(t.id, "SUBMITTED")} className="border border-emerald-400/30 text-emerald-300 hover:bg-emerald-400/15">
+                  <IconBtn title={tr("Marcar como entregada")} onClick={() => onStatus(t.id, "SUBMITTED")} className="border border-emerald-400/30 text-emerald-300 hover:bg-emerald-400/15">
                     <Check className="h-3.5 w-3.5" />
                   </IconBtn>
                 ) : (
-                  <IconBtn title="Volver a pendiente" onClick={() => onStatus(t.id, "PENDING")} className="hover:text-amber-300">
+                  <IconBtn title={tr("Volver a pendiente")} onClick={() => onStatus(t.id, "PENDING")} className="hover:text-amber-300">
                     <RotateCcw className="h-3.5 w-3.5" />
                   </IconBtn>
                 )}
-                <IconBtn title="Editar tarea" onClick={() => onEdit(t)} className="opacity-0 hover:text-accent group-hover:opacity-100">
+                <IconBtn title={tr("Editar tarea")} onClick={() => onEdit(t)} className="opacity-0 hover:text-accent group-hover:opacity-100">
                   <Pencil className="h-3.5 w-3.5" />
                 </IconBtn>
                 <IconBtn
-                  title="Borrar tarea"
+                  title={tr("Borrar tarea")}
                   onClick={async () => {
                     const ok = await confirm({
-                      title: `¿Borrar "${t.title}"?`,
+                      title: tr("¿Borrar \"{title}\"?", { title: t.title }),
                       message: t.source === "MANUAL"
-                        ? "La tarea se eliminará del panel."
-                        : "Se quitará del panel y no volverá a aparecer al sincronizar con Moodle.",
-                      confirmLabel: "Borrar",
+                        ? tr("La tarea se eliminará del panel.")
+                        : tr("Se quitará del panel y no volverá a aparecer al sincronizar con Moodle."),
+                      confirmLabel: tr("Borrar"),
                       danger: true,
                     });
                     if (ok) onDelete(t.id);

@@ -19,6 +19,7 @@ import { TaskForm, type TaskFormValues } from "./TaskForm";
 import { ThemeSettings } from "./ThemeSettings";
 import { useTheme } from "./ThemeProvider";
 import { useDialogs } from "./Dialogs";
+import { tr } from "@/lib/i18n";
 
 export function Dashboard({ data }: { data: DashboardData }) {
   const { now } = data;
@@ -89,7 +90,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
       body: JSON.stringify(values),
     }).catch(() => null);
     const json = await res?.json().catch(() => null);
-    if (!res?.ok) return json?.error ?? "No se pudo guardar";
+    if (!res?.ok) return json?.error ? tr(json.error) : tr("No se pudo guardar");
     const saved = toDTO(json.task);
     setTasks((ts) => (id ? ts.map((t) => (t.id === id ? saved : t)) : [...ts, saved]));
     return null;
@@ -106,23 +107,23 @@ export function Dashboard({ data }: { data: DashboardData }) {
     const res = await fetch(`/api/tasks/${id}/open`, { method: "POST" }).catch(() => null);
     if (!res?.ok) {
       const json = await res?.json().catch(() => null);
-      toast(json?.error ?? "No se pudo abrir el documento", "error");
+      toast(json?.error ? tr(json.error) : tr("No se pudo abrir el documento"), "error");
     }
   }
 
   async function openClaudeApp() {
     const res = await fetch("/api/open-claude", { method: "POST" }).catch(() => null);
-    if (!res?.ok) toast("No se pudo abrir la app de Claude", "error");
+    if (!res?.ok) toast(tr("No se pudo abrir la app de Claude"), "error");
   }
 
   async function deleteTask(id: string) {
     const prev = allTasks;
     setTasks((ts) => ts.filter((t) => t.id !== id));
     const res = await fetch(`/api/tasks/${id}`, { method: "DELETE" }).catch(() => null);
-    if (res?.ok) toast("Tarea borrada", "success");
+    if (res?.ok) toast(tr("Tarea borrada"), "success");
     else {
       setTasks(prev);
-      toast("No se pudo borrar la tarea", "error");
+      toast(tr("No se pudo borrar la tarea"), "error");
     }
   }
 
@@ -186,9 +187,9 @@ export function Dashboard({ data }: { data: DashboardData }) {
         {/* Cabecera */}
         <header className="glass flex h-16 shrink-0 items-center gap-6 px-6">
           <div className="min-w-0">
-            <h1 className="text-xl font-light tracking-wide text-white">{({ calendario: "Calendario", apuntes: "Apuntes", ajustes: "Ajustes", dashboard: "Dashboard" } as const)[view]}</h1>
+            <h1 className="text-xl font-light tracking-wide text-white">{({ calendario: tr("Calendario"), apuntes: tr("Apuntes"), ajustes: tr("Ajustes"), dashboard: tr("Dashboard") } as const)[view]}</h1>
             <p className="text-xs text-slate-400">
-              {({ calendario: "Totes les entregues del mes", apuntes: "Les teves notes per assignatura", ajustes: "Connexions, assignatures i preferències", dashboard: "Resum del dia" } as const)[view]}{isDemo && <span className="ml-2 rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-amber-300">datos demo</span>}
+              {({ calendario: tr("Todas las entregas del mes"), apuntes: tr("Tus notas por asignatura"), ajustes: tr("Conexiones, asignaturas y preferencias"), dashboard: tr("Resumen del día") } as const)[view]}{isDemo && <span className="ml-2 rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-amber-300">{tr("datos demo")}</span>}
             </p>
           </div>
           <label className="relative ml-6 flex max-w-md flex-1 items-center">
@@ -196,7 +197,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar tareas, asignaturas…"
+              placeholder={tr("Buscar tareas, asignaturas…")}
               className="h-9 w-full rounded-lg border border-white/10 bg-white/[0.04] pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/10"
             />
           </label>
@@ -206,19 +207,19 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </div>
           <button
             onClick={openClaudeApp}
-            title="Abrir la app de Claude"
+            title={tr("Abrir la app de Claude")}
             className="flex h-9 items-center gap-2 rounded-lg border border-[#d97757]/40 bg-[#d97757]/10 px-3 text-sm font-light text-[#f0b49d] transition hover:bg-[#d97757]/20 hover:text-white"
           >
             <Sparkles className="h-4 w-4" strokeWidth={1.5} />
-            Claude
+            {tr("Claude")}
           </button>
           <button
             onClick={() => setShowColors(true)}
-            title="Configurar colores"
+            title={tr("Configurar colores")}
             className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm font-light text-slate-300 transition hover:border-accent/40 hover:text-white"
           >
             <Palette className="h-4 w-4 text-accent" strokeWidth={1.5} />
-            Colores
+            {tr("Colores")}
           </button>
         </header>
 
@@ -244,30 +245,30 @@ export function Dashboard({ data }: { data: DashboardData }) {
             value={String(kpi.open)}
             progress={tasks.length ? kpi.open / tasks.length : 0}
             color={theme.kpiPending}
-            label="Tareas pendientes"
+            label={tr("Tareas pendientes")}
             sub={kpi.overdue ? <span className="text-rose-300">{kpi.overdue} vencida{kpi.overdue > 1 ? "s" : ""}</span> : "Todo al día"}
           />
           <KpiRing
             value={String(kpi.doneMonth)}
             progress={kpi.dueMonth ? kpi.doneMonth / kpi.dueMonth : 0}
             color={theme.kpiDone}
-            label="Completadas este mes"
-            sub={`de ${kpi.dueMonth} con fecha en ${fmt(now, { month: "long" })}`}
+            label={tr("Completadas este mes")}
+            sub={tr("de {n} con fecha en {mes}", { n: kpi.dueMonth, mes: fmt(now, { month: "long" }) })}
           />
           <KpiRing
             value={kpi.nextDays === null ? "–" : String(kpi.nextDays)}
             unit={kpi.nextDays === null ? undefined : "d"}
             progress={kpi.nextDays === null ? 0 : 1 - Math.min(kpi.nextDays, 14) / 14}
             color={theme.kpiNext}
-            label={kpi.nextDays === 0 ? "Entrega hoy" : "Próxima entrega"}
-            sub={kpi.next ? `${kpi.next.subject?.code ?? ""} · ${kpi.next.title}` : "Sin entregas próximas"}
+            label={kpi.nextDays === 0 ? tr("Entrega hoy") : tr("Próxima entrega")}
+            sub={kpi.next ? `${kpi.next.subject?.code ?? ""} · ${kpi.next.title}` : tr("Sin entregas próximas")}
           />
           <KpiRing
             value={String(Math.round(kpi.global * 100))}
             unit="%"
             progress={kpi.global}
             color={theme.kpiGlobal}
-            label="Progreso global del curso"
+            label={tr("Progreso global del curso")}
             sub={`${kpi.done} de ${tasks.length} tareas entregadas`}
           />
         </section>
@@ -294,9 +295,9 @@ export function Dashboard({ data }: { data: DashboardData }) {
           subjects={activeSubjects}
           taskTypes={taskTypes}
           onTaskTypes={(t) => {
-            // Si se borra un tipo, sus tareas pasan a "Evento" (igual que en el servidor)
+            // Si se borra un tipo, sus tareas pasan a "Tarea" (igual que en el servidor)
             const gone = taskTypes.filter((x) => !t.some((y) => y.id === x.id)).map((x) => `c:${x.id}`);
-            if (gone.length) setTasks((ts) => ts.map((x) => (gone.includes(x.type) ? { ...x, type: "event" } : x)));
+            if (gone.length) setTasks((ts) => ts.map((x) => (gone.includes(x.type) ? { ...x, type: "assign" } : x)));
             setTaskTypes(t);
           }}
           task={form.task}

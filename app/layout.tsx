@@ -4,6 +4,9 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { DialogProvider } from "@/components/Dialogs";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { TitleBar } from "@/components/TitleBar";
+import { I18nProvider } from "@/components/I18n";
+import { cookies } from "next/headers";
+import { LANG_COOKIE, isLang } from "@/lib/i18n";
 
 /** Dentro de Electron se marca <html> antes de pintar, para dejar sitio a la barra de título. */
 const FRAME_BOOT_SCRIPT = `if(/Electron\\//.test(navigator.userAgent))document.documentElement.classList.add("app-frame")`;
@@ -24,9 +27,11 @@ const glow = (n: 1 | 2 | 3, mult = 1) => ({
   opacity: `calc(var(--glow-strength) * ${mult})`,
 });
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const c = (await cookies()).get(LANG_COOKIE)?.value;
+  const lang = isLang(c) ? c : "es";
   return (
-    <html lang="es" className={inter.variable} suppressHydrationWarning>
+    <html lang={lang} className={inter.variable} suppressHydrationWarning>
       <head>
         {/* Aplica el tema guardado antes de pintar (sin parpadeo de colores) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
@@ -44,10 +49,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="absolute -bottom-48 -right-32 h-[680px] w-[680px] rounded-full blur-[160px]" style={glow(3, 0.85)} />
           <div className="absolute bottom-0 left-[15%] h-[300px] w-[500px] rounded-full blur-[130px]" style={glow(1, 0.6)} />
         </div>
-        <TitleBar />
-        <ThemeProvider>
-          <DialogProvider>{children}</DialogProvider>
-        </ThemeProvider>
+        <I18nProvider lang={lang}>
+          <TitleBar />
+          <ThemeProvider>
+            <DialogProvider>{children}</DialogProvider>
+          </ThemeProvider>
+        </I18nProvider>
       </body>
     </html>
   );

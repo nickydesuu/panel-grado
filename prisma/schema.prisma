@@ -63,6 +63,7 @@ model UserSettings {
   createFrom    DateTime? // solo se crean entregas nuevas con fecha desde aquí
   vaultPath     String? // carpeta de la bóveda de Obsidian (opcional)
   theme         String? // tema visual (JSON)
+  language      String    @default("es") // idioma de la interfaz: es | ca | en
   updatedAt     DateTime  @updatedAt
 }
 

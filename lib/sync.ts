@@ -4,6 +4,7 @@ import { getHost } from "./host";
 import { fetchCalendarTasks } from "./ical";
 import { fetchMoodleTasks } from "./moodle";
 import { getSettings, moodleConfigFor } from "./settings";
+import { isLang, translate } from "./i18n";
 import { decodeEntities, matchSubject, normalize } from "./subjects";
 import type { ExternalTask, SyncSource, SyncTrigger } from "./types";
 
@@ -52,17 +53,19 @@ async function doSync(userId: string, trigger: SyncTrigger, sources: SyncSource[
   const results: SourceResult[] = [];
   if (sources.includes("ICAL")) results.push(await syncSource(userId, "ICAL", trigger, () => syncCalendar(userId, changes)));
   if (sources.includes("MOODLE")) results.push(await syncSource(userId, "MOODLE", trigger, () => syncMoodle(userId, changes)));
-  notify(changes, trigger);
+  notify(changes, trigger, (await getSettings(userId)).language);
   return results;
 }
 
 /** Notificación de Windows (solo en la app de escritorio y en las sincronizaciones automáticas o manuales). */
-function notify({ newTitles, submittedTitles }: Changes, trigger: SyncTrigger) {
+function notify({ newTitles, submittedTitles }: Changes, trigger: SyncTrigger, language: string) {
   const host = getHost();
   if (!host || trigger === "startup" && !newTitles.length && !submittedTitles.length) return;
-  const list = (t: string[]) => t.slice(0, 3).join(" · ") + (t.length > 3 ? ` y ${t.length - 3} más` : "");
-  if (newTitles.length) host.notify(newTitles.length === 1 ? "Nueva entrega" : `${newTitles.length} entregas nuevas`, list(newTitles));
-  if (submittedTitles.length) host.notify(submittedTitles.length === 1 ? "Marcada como entregada" : `${submittedTitles.length} marcadas como entregadas`, list(submittedTitles));
+  const lang = isLang(language) ? language : "es";
+  const T = (text: string, n?: number) => translate(lang, text, { n: n ?? 0 });
+  const list = (t: string[]) => t.slice(0, 3).join(" · ") + (t.length > 3 ? T(" y {n} más", t.length - 3) : "");
+  if (newTitles.length) host.notify(newTitles.length === 1 ? T("Nueva entrega") : T("{n} entregas nuevas", newTitles.length), list(newTitles));
+  if (submittedTitles.length) host.notify(submittedTitles.length === 1 ? T("Marcada como entregada") : T("{n} marcadas como entregadas", submittedTitles.length), list(submittedTitles));
 }
 
 async function syncSource(

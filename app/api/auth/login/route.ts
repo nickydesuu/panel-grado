@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { startSession, verifyPassword } from "@/lib/auth";
 import { rejectIfNotFromPanel } from "@/lib/local";
 import { ensureDatabase } from "@/lib/migrate";
+import { getSettings, rememberLanguage } from "@/lib/settings";
 
 // Freno sencillo contra probar contraseñas a lo loco: 5 intentos fallidos por usuario → espera 1 min.
 const fails = new Map<string, { n: number; until: number }>();
@@ -25,5 +26,6 @@ export async function POST(req: Request) {
   }
   fails.delete(key);
   await startSession(user.id);
+  await rememberLanguage((await getSettings(user.id)).language); // cada cuenta, su idioma
   return NextResponse.json({ ok: true });
 }

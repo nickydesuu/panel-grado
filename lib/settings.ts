@@ -4,6 +4,7 @@ import { prisma } from "./db";
 import { getHost } from "./host";
 import { decryptSecret, encryptSecret } from "./secret";
 import type { SettingsDTO } from "./types";
+import { LANG_COOKIE, isLang } from "./i18n";
 
 export const SYNC_INTERVALS = [0, 15, 30, 60, 120, 240, 720, 1440]; // minutos (0 = solo manual)
 
@@ -39,6 +40,7 @@ export async function publicSettings(userId: string): Promise<SettingsDTO> {
     launchAtLogin: host ? host.getLaunchAtLogin() : false,
     appVersion: host?.version ?? "dev",
     canUninstall: host?.canUninstall?.() ?? false,
+    language: isLang(s.language) ? s.language : "es",
   };
 }
 export type PublicSettings = SettingsDTO;
@@ -54,6 +56,7 @@ export interface SettingsInput {
   vaultPath?: string;
   setupDone?: boolean;
   launchAtLogin?: boolean;
+  language?: string;
 }
 
 const isHttpUrl = (u: string) => /^https?:\/\/\S+$/i.test(u);
@@ -100,6 +103,11 @@ export async function updateSettings(userId: string, input: SettingsInput): Prom
     if (p && !(existsSync(p) && statSync(p).isDirectory())) return "La carpeta de Obsidian no existe";
     data.vaultPath = p || null;
   }
+  if (input.language !== undefined) {
+    if (!isLang(input.language)) return "Idioma no válido";
+    data.language = input.language;
+    getHost()?.setLanguage?.(input.language);
+  }
   if (input.setupDone !== undefined) data.setupDone = Boolean(input.setupDone);
   if (input.launchAtLogin !== undefined) getHost()?.setLaunchAtLogin(Boolean(input.launchAtLogin));
 
@@ -113,4 +121,12 @@ export async function moodleConfigFor(userId: string) {
   const password = decryptSecret(s.moodlePassEnc);
   if (!s.moodleUrl || !s.moodleUser || !password) return null;
   return { baseUrl: s.moodleUrl, username: s.moodleUser, password, mode: s.moodleMode };
+}
+
+/** Guarda el idioma en una cookie para pintar ya en ese idioma (también la pantalla de entrar). */
+export async function rememberLanguage(lang: string) {
+  if (!isLang(lang)) return;
+  getHost()?.setLanguage?.(lang);
+  const { cookies } = await import("next/headers");
+  (await cookies()).set(LANG_COOKIE, lang, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 * 5 });
 }

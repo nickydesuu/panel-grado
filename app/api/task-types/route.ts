@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const name = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, 30);
   if (!name) return NextResponse.json({ error: "Escribe el nombre del tipo" }, { status: 400 });
   if (["tarea", "examen", "cuestionario", "evento"].includes(name.toLowerCase())) {
-    return NextResponse.json({ error: `"${name}" ya existe como tipo de serie` }, { status: 400 });
+    return NextResponse.json({ error: "Ya existe como tipo de serie" }, { status: 400 });
   }
   const mine = await prisma.taskType.findMany({ where: { userId: user.id }, select: { id: true, name: true } });
   const same = mine.find((t) => t.name.toLowerCase() === name.toLowerCase());

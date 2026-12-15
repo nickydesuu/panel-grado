@@ -20,6 +20,8 @@ export interface PanelHost {
   /** Cierra la app, instala la versión descargada y la vuelve a abrir. */
   installUpdate(): string;
   canUninstall(): boolean;
+  /** Idioma de la bandeja y de los avisos de la app (es | ca | en). */
+  setLanguage?(lang: string): void;
   /** "" si se ha lanzado el desinstalador (la app se cierra sola), o el mensaje de error. */
   uninstall(deleteData: boolean): string;
   getLaunchAtLogin(): boolean;

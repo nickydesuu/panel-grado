@@ -7,6 +7,7 @@ import type { TaskDTO } from "@/lib/types";
 import { addDaysKey, fmt, weekStartKey } from "@/lib/format";
 import { Panel } from "./Panel";
 import { useTheme } from "./ThemeProvider";
+import { tr } from "@/lib/i18n";
 
 const WEEKS_BEFORE = 6;
 const WEEKS_AFTER = 5;
@@ -35,14 +36,14 @@ export function WorkloadChart({ tasks, now, className, highlight }: { tasks: Tas
   return (
     <Panel
       icon={Activity}
-      title="Carga de entregas por semana"
+      title={tr("Carga de entregas por semana")}
       className={className}
       highlight={highlight}
       bodyClassName="flex flex-col px-2 pb-2 pt-3"
       right={
         <div className="flex items-center gap-3 text-[11px] text-slate-400">
-          <Legend color={accent} label="Entregas" />
-          <Legend color={accent2} label="Hechas" />
+          <Legend color={accent} label={tr("Entregas")} />
+          <Legend color={accent2} label={tr("Hechas")} />
           <span className="rounded-md bg-white/5 px-2 py-0.5 font-light text-slate-200">{total}</span>
         </div>
       }
@@ -65,16 +66,16 @@ export function WorkloadChart({ tasks, now, className, highlight }: { tasks: Tas
             <YAxis allowDecimals={false} tick={{ fill: "#64748b", fontSize: 10 }} axisLine={false} tickLine={false} width={40} />
             {currentLabel && (
               <ReferenceLine x={currentLabel} stroke={accent} strokeOpacity={0.5} strokeDasharray="3 4"
-                label={{ value: "Hoy", fill: accent, fontSize: 10, position: "insideTopRight" }} />
+                label={{ value: tr("Hoy"), fill: accent, fontSize: 10, position: "insideTopRight" }} />
             )}
             <Tooltip
               cursor={{ stroke: "rgba(255,255,255,0.15)" }}
               contentStyle={{ background: "rgba(2,6,23,0.85)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, backdropFilter: "blur(8px)", fontSize: 12 }}
               labelStyle={{ color: "#94a3b8" }}
-              labelFormatter={(l) => `Semana del ${l}`}
+              labelFormatter={(l) => tr("Semana del {l}", { l: String(l) })}
             />
-            <Area type="monotone" dataKey="entregas" name="Entregas" stroke={accent} strokeWidth={2} fill="url(#gEntregas)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
-            <Area type="monotone" dataKey="hechas" name="Hechas" stroke={accent2} strokeWidth={1.5} fill="url(#gHechas)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+            <Area type="monotone" dataKey="entregas" name={tr("Entregas")} stroke={accent} strokeWidth={2} fill="url(#gEntregas)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+            <Area type="monotone" dataKey="hechas" name={tr("Hechas")} stroke={accent2} strokeWidth={1.5} fill="url(#gHechas)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

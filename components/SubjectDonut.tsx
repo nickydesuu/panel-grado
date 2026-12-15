@@ -4,6 +4,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { PieChart as PieIcon } from "lucide-react";
 import type { SubjectDTO } from "@/lib/types";
 import { Panel } from "./Panel";
+import { tr } from "@/lib/i18n";
 
 /**
  * Donut: cada porción es lo entregado de una asignatura; el gris es lo pendiente.
@@ -16,11 +17,11 @@ export function SubjectDonut({ subjects, className, highlight }: { subjects: Sub
   const pct = total ? Math.round((done / total) * 100) : 0;
   const slices = [
     ...withTasks.filter((s) => s.done > 0).map((s) => ({ name: s.code, value: s.done, color: s.color })),
-    { name: "Pendiente", value: total - done, color: "rgba(255,255,255,0.07)" },
+    { name: tr("Pendiente"), value: total - done, color: "rgba(255,255,255,0.07)" },
   ];
 
   return (
-    <Panel icon={PieIcon} title="Progreso por asignatura" className={className} highlight={highlight} bodyClassName="flex items-center gap-2 px-3 py-2">
+    <Panel icon={PieIcon} title={tr("Progreso por asignatura")} className={className} highlight={highlight} bodyClassName="flex items-center gap-2 px-3 py-2">
       <div className="relative h-full min-h-0 w-[46%] min-w-[150px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>

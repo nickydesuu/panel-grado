@@ -6,6 +6,7 @@ import { Download, Eye, EyeOff, FolderOpen, Plus, RefreshCw, Trash2, X } from "l
 import type { MoodleCourse, SettingsDTO, SubjectDTO, UserDTO } from "@/lib/types";
 import { Button, Card, Field, Status, api, fieldClass } from "./ui";
 import { useDialogs } from "../Dialogs";
+import { tr } from "@/lib/i18n";
 
 type Saved = (s: SettingsDTO) => void;
 interface StatusState { ok: boolean | null; text: string }
@@ -22,7 +23,7 @@ export function MoodleSection({ settings, onSaved, onCourses }: { settings: Sett
 
   async function testAndSave() {
     setBusy(true);
-    setStatus({ ok: null, text: "Conectando con Moodle…" });
+    setStatus({ ok: null, text: tr("Conectando con Moodle…") });
     const t = await api<{ siteName: string; fullname: string; courses: MoodleCourse[] }>("/api/settings/test-moodle", "POST", {
       moodleUrl: url, moodleUser: user, moodlePass: pass || undefined,
     });
@@ -34,36 +35,36 @@ export function MoodleSection({ settings, onSaved, onCourses }: { settings: Sett
     if (s.error) return setStatus({ ok: false, text: s.error });
     onSaved(s.settings);
     setPass("");
-    if (t.error) return setStatus({ ok: false, text: `Guardado, pero la prueba ha fallado: ${t.error}` });
-    setStatus({ ok: true, text: `Conectado como ${t.fullname} en «${t.siteName}» · ${t.courses.length} cursos` });
+    if (t.error) return setStatus({ ok: false, text: tr("Guardado, pero la prueba ha fallado: {error}", { error: t.error }) });
+    setStatus({ ok: true, text: tr("Conectado como {fullname} en «{siteName}» · {length} cursos", { fullname: t.fullname, siteName: t.siteName, length: t.courses.length }) });
     onCourses?.(t.courses);
   }
 
   return (
     <Card
-      title="Moodle"
-      description="Para traer tus tareas y saber cuáles has entregado. La contraseña se guarda cifrada con tu cuenta de Windows y no sale de este PC salvo para iniciar sesión en tu Moodle."
+      title={tr("Moodle")}
+      description={tr("Para traer tus tareas y saber cuáles has entregado. La contraseña se guarda cifrada con tu cuenta de Windows y no sale de este PC salvo para iniciar sesión en tu Moodle.")}
     >
-      <Field label="Dirección de tu Moodle" hint="La de la página de inicio, por ejemplo https://campus.tucentro.cat/moodle">
+      <Field label={tr("Dirección de tu Moodle")} hint={tr("La de la página de inicio, por ejemplo https://campus.tucentro.cat/moodle")}>
         <input className={fieldClass} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/moodle" spellCheck={false} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Usuario de Moodle">
+        <Field label={tr("Usuario de Moodle")}>
           <input className={fieldClass} value={user} onChange={(e) => setUser(e.target.value)} autoComplete="off" spellCheck={false} />
         </Field>
-        <Field label="Contraseña de Moodle" hint={settings.hasMoodlePass ? "Ya hay una guardada. Déjalo vacío para mantenerla." : undefined}>
+        <Field label={tr("Contraseña de Moodle")} hint={settings.hasMoodlePass ? tr("Ya hay una guardada. Déjalo vacío para mantenerla.") : undefined}>
           <input className={fieldClass} type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" placeholder={settings.hasMoodlePass ? "••••••••" : ""} />
         </Field>
       </div>
       <div className="flex items-center gap-3">
         <Button kind="primary" busy={busy} onClick={testAndSave} disabled={!url || !user || (!pass && !settings.hasMoodlePass)}>
-          Probar y guardar
+          {tr("Probar y guardar")}
         </Button>
         {settings.hasMoodlePass && (
           <Button kind="ghost" onClick={async () => {
             const s = await api<{ settings: SettingsDTO }>("/api/settings", "PATCH", { moodlePass: "" });
-            if (s.settings) { onSaved(s.settings); setStatus({ ok: true, text: "Contraseña de Moodle borrada" }); }
-          }}>Olvidar contraseña</Button>
+            if (s.settings) { onSaved(s.settings); setStatus({ ok: true, text: tr("Contraseña de Moodle borrada") }); }
+          }}>{tr("Olvidar contraseña")}</Button>
         )}
       </div>
       <Status {...status} />
@@ -80,7 +81,7 @@ export function CalendarSection({ settings, onSaved }: { settings: SettingsDTO; 
 
   async function testAndSave() {
     setBusy(true);
-    setStatus({ ok: null, text: "Leyendo el calendario…" });
+    setStatus({ ok: null, text: tr("Leyendo el calendario…") });
     if (url.trim()) {
       const t = await api<{ events: number; courses: string[] }>("/api/settings/test-calendar", "POST", { url });
       if (t.error) { setBusy(false); return setStatus({ ok: false, text: t.error }); }
@@ -90,19 +91,19 @@ export function CalendarSection({ settings, onSaved }: { settings: SettingsDTO; 
     setBusy(false);
     if (s.error) return setStatus({ ok: false, text: s.error });
     onSaved(s.settings);
-    if (!url.trim()) setStatus({ ok: true, text: "Calendario quitado" });
+    if (!url.trim()) setStatus({ ok: true, text: tr("Calendario quitado") });
   }
 
   return (
     <Card
-      title="Calendario"
-      description={<>En Moodle: <b className="font-medium text-slate-300">Calendario → Importar o exportar calendarios → Exportar calendario</b>, elige «Todos los eventos» y «Personalizado», pulsa <b className="font-medium text-slate-300">Obtener URL del calendario</b> y pega aquí el enlace. También vale un enlace .ics de Google Calendar.</>}
+      title={tr("Calendario")}
+      description={<>{tr("En Moodle:")} <b className="font-medium text-slate-300">{tr("Calendario → Importar o exportar calendarios → Exportar calendario")}</b>{tr(", elige «Todos los eventos» y «Personalizado», pulsa")} <b className="font-medium text-slate-300">{tr("Obtener URL del calendario")}</b> {tr("y pega aquí el enlace. También vale un enlace .ics de Google Calendar.")}</>}
     >
-      <Field label="Enlace del calendario (.ics)" hint="Es personal: lleva un código que da acceso a tus eventos. No lo compartas.">
+      <Field label={tr("Enlace del calendario (.ics)")} hint={tr("Es personal: lleva un código que da acceso a tus eventos. No lo compartas.")}>
         <input className={fieldClass} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/calendar/export_execute.php?…" spellCheck={false} />
       </Field>
       <div className="flex items-center gap-3">
-        <Button kind="primary" busy={busy} onClick={testAndSave}>Probar y guardar</Button>
+        <Button kind="primary" busy={busy} onClick={testAndSave}>{tr("Probar y guardar")}</Button>
       </div>
       <Status {...status} />
     </Card>
@@ -139,12 +140,12 @@ export function SubjectsSection({ courses: initialCourses, onChanged, onPending 
 
   async function loadCourses() {
     setBusy(true);
-    setStatus({ ok: null, text: "Pidiendo tus cursos a Moodle…" });
+    setStatus({ ok: null, text: tr("Pidiendo tus cursos a Moodle…") });
     const t = await api<{ courses: MoodleCourse[] }>("/api/settings/test-moodle", "POST", {});
     setBusy(false);
     if (t.error) return setStatus({ ok: false, text: t.error });
     setCourses(t.courses);
-    setStatus({ ok: true, text: `${t.courses.length} cursos en tu Moodle` });
+    setStatus({ ok: true, text: tr("{length} cursos en tu Moodle", { length: t.courses.length }) });
   }
 
   async function importPicked() {
@@ -152,7 +153,7 @@ export function SubjectsSection({ courses: initialCourses, onChanged, onPending 
     const r = await api<{ created: number }>("/api/subjects", "POST", { courses: available.filter((c) => picked.has(c.id)) });
     setBusy(false);
     if (r.error) return setStatus({ ok: false, text: r.error });
-    setStatus({ ok: true, text: `${r.created} asignaturas añadidas · buscando sus tareas…` });
+    setStatus({ ok: true, text: tr("{created} asignaturas añadidas · buscando sus tareas…", { created: r.created }) });
     await reload();
     // Con asignaturas nuevas ya se pueden importar sus tareas: se sincroniza sin esperar.
     void api("/api/sync", "POST");
@@ -179,25 +180,25 @@ export function SubjectsSection({ courses: initialCourses, onChanged, onPending 
 
   return (
     <Card
-      title="Asignaturas"
-      description="Solo se importan las tareas de las asignaturas que tengas aquí (visibles). Puedes traerlas de tus cursos de Moodle o crearlas a mano."
+      title={tr("Asignaturas")}
+      description={tr("Solo se importan las tareas de las asignaturas que tengas aquí (visibles). Puedes traerlas de tus cursos de Moodle o crearlas a mano.")}
     >
       {subjects.length > 0 && (
         <ul className="divide-y divide-white/5 rounded-lg border border-white/10">
           {subjects.map((s) => (
             <li key={s.id} className={clsx("flex items-center gap-3 px-3 py-2", !s.active && "opacity-50")}>
-              <input type="color" value={s.color} onChange={(e) => patch(s.id, { color: e.target.value })} className="h-6 w-8 shrink-0" title="Color" />
+              <input type="color" value={s.color} onChange={(e) => patch(s.id, { color: e.target.value })} className="h-6 w-8 shrink-0" title={tr("Color")} />
               <input
                 defaultValue={s.code}
                 onBlur={(e) => e.target.value.trim() !== s.code && patch(s.id, { code: e.target.value })}
                 className="min-w-0 flex-1 bg-transparent text-sm text-slate-100 focus:outline-none"
                 title={s.name}
               />
-              {s.moodleCourseId ? <span className="text-[10.5px] text-slate-500">Moodle</span> : <span className="text-[10.5px] text-slate-600">manual</span>}
-              <button onClick={() => patch(s.id, { active: !s.active })} title={s.active ? "Ocultar (y no importar sus tareas)" : "Mostrar"} className="rounded p-1 text-slate-500 hover:bg-white/5 hover:text-slate-200">
+              {s.moodleCourseId ? <span className="text-[10.5px] text-slate-500">{tr("Moodle")}</span> : <span className="text-[10.5px] text-slate-600">{tr("manual")}</span>}
+              <button onClick={() => patch(s.id, { active: !s.active })} title={s.active ? tr("Ocultar (y no importar sus tareas)") : tr("Mostrar")} className="rounded p-1 text-slate-500 hover:bg-white/5 hover:text-slate-200">
                 {s.active ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
               </button>
-              <button onClick={() => remove(s)} title="Quitar asignatura" className="rounded p-1 text-slate-500 hover:bg-white/5 hover:text-rose-300">
+              <button onClick={() => remove(s)} title={tr("Quitar asignatura")} className="rounded p-1 text-slate-500 hover:bg-white/5 hover:text-rose-300">
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>
@@ -206,10 +207,10 @@ export function SubjectsSection({ courses: initialCourses, onChanged, onPending 
       )}
 
       {courses === null ? (
-        <Button busy={busy} onClick={loadCourses}>Traer mis cursos de Moodle</Button>
+        <Button busy={busy} onClick={loadCourses}>{tr("Traer mis cursos de Moodle")}</Button>
       ) : available.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-[12px] text-slate-400">Cursos de Moodle que aún no tienes. Desmarca los que no hagas:</p>
+          <p className="text-[12px] text-slate-400">{tr("Cursos de Moodle que aún no tienes. Desmarca los que no hagas:")}</p>
           <ul className="thin-scroll max-h-56 space-y-1 overflow-y-auto rounded-lg border border-white/10 p-2">
             {available.map((c) => (
               <li key={c.id}>
@@ -228,12 +229,12 @@ export function SubjectsSection({ courses: initialCourses, onChanged, onPending 
           <Button kind="primary" busy={busy} onClick={importPicked} disabled={!picked.size}>Añadir {picked.size} asignaturas</Button>
         </div>
       ) : (
-        <p className="text-[12px] text-slate-500">Ya tienes todos tus cursos de Moodle.</p>
+        <p className="text-[12px] text-slate-500">{tr("Ya tienes todos tus cursos de Moodle.")}</p>
       )}
 
       <div className="flex gap-2">
-        <input className={fieldClass} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addManual()} placeholder="Añadir una asignatura a mano…" />
-        <Button onClick={addManual} disabled={!newName.trim()}><Plus className="h-4 w-4" /> Añadir</Button>
+        <input className={fieldClass} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addManual()} placeholder={tr("Añadir una asignatura a mano…")} />
+        <Button onClick={addManual} disabled={!newName.trim()}><Plus className="h-4 w-4" /> {tr("Añadir")}</Button>
       </div>
       <Status {...status} />
     </Card>
@@ -263,7 +264,7 @@ export function PreferencesSection({ settings, onSaved }: { settings: SettingsDT
     setBusy(false);
     if (s.error) return setStatus({ ok: false, text: s.error });
     onSaved(s.settings);
-    setStatus({ ok: true, text: "Preferencias guardadas" });
+    setStatus({ ok: true, text: tr("Preferencias guardadas") });
   }
 
   async function browseVault() {
@@ -272,32 +273,32 @@ export function PreferencesSection({ settings, onSaved }: { settings: SettingsDT
   }
 
   return (
-    <Card title="Preferencias">
+    <Card title={tr("Preferencias")}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Sincronización automática">
+        <Field label={tr("Sincronización automática")}>
           <select className={clsx(fieldClass, "[&>option]:bg-slate-900")} value={every} onChange={(e) => setEvery(Number(e.target.value))}>
-            {Object.entries(INTERVAL_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {Object.entries(INTERVAL_LABEL).map(([v, l]) => <option key={v} value={v}>{tr(l)}</option>)}
           </select>
         </Field>
-        <Field label="Importar entregas desde" hint="Las entregas anteriores a este día no se añaden. Vacío = todas.">
+        <Field label={tr("Importar entregas desde")} hint={tr("Las entregas anteriores a este día no se añaden. Vacío = todas.")}>
           <input type="date" className={clsx(fieldClass, "[color-scheme:dark]")} value={from} onChange={(e) => setFrom(e.target.value)} />
         </Field>
       </div>
-      <Field label="Bóveda de Obsidian (opcional)" hint="Si eliges una, tus Apuntes se guardan también como .md en su carpeta «Apuntes».">
+      <Field label={tr("Bóveda de Obsidian (opcional)")} hint={tr("Si eliges una, tus Apuntes se guardan también como .md en su carpeta «Apuntes».")}>
         <div className="flex gap-2">
-          <input className={fieldClass} value={vault} onChange={(e) => setVault(e.target.value)} placeholder="Sin Obsidian" spellCheck={false} />
-          {vault && <Button kind="ghost" onClick={() => setVault("")} title="Quitar"><X className="h-4 w-4" /></Button>}
-          <Button onClick={browseVault}><FolderOpen className="h-4 w-4" /> Elegir…</Button>
+          <input className={fieldClass} value={vault} onChange={(e) => setVault(e.target.value)} placeholder={tr("Sin Obsidian")} spellCheck={false} />
+          {vault && <Button kind="ghost" onClick={() => setVault("")} title={tr("Quitar")}><X className="h-4 w-4" /></Button>}
+          <Button onClick={browseVault}><FolderOpen className="h-4 w-4" /> {tr("Elegir…")}</Button>
         </div>
       </Field>
       {settings.isDesktop && (
         <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-200">
           <input type="checkbox" checked={login} onChange={(e) => setLogin(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-          Abrir Panel Grado al iniciar Windows (en la bandeja, para que sincronice)
+          {tr("Abrir Panel Grado al iniciar Windows (en la bandeja, para que sincronice)")}
         </label>
       )}
       <div className="flex items-center gap-3">
-        <Button kind="primary" busy={busy} onClick={save}>Guardar preferencias</Button>
+        <Button kind="primary" busy={busy} onClick={save}>{tr("Guardar preferencias")}</Button>
       </div>
       <Status {...status} />
     </Card>
@@ -326,20 +327,20 @@ export function AccountSection({ user }: { user: UserDTO }) {
     setBusy(false);
     if (r.error) return setStatus({ ok: false, text: r.error });
     setCurrent(""); setNext("");
-    setStatus({ ok: true, text: "Cuenta actualizada" });
+    setStatus({ ok: true, text: tr("Cuenta actualizada") });
   }
 
   return (
-    <Card title="Tu cuenta" description={`Usuario: ${user.username}`}>
+    <Card title={tr("Tu cuenta")} description={tr("Usuario: {username}", { username: user.username })}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Nombre"><input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Curso (opcional)"><input className={fieldClass} value={course} onChange={(e) => setCourse(e.target.value)} placeholder="CFGS ASIX · 1r" /></Field>
+        <Field label={tr("Nombre")}><input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label={tr("Curso (opcional)")}><input className={fieldClass} value={course} onChange={(e) => setCourse(e.target.value)} placeholder={tr("CFGS ASIX · 1r")} /></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Contraseña actual"><input className={fieldClass} type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></Field>
-        <Field label="Contraseña nueva" hint="Déjalas vacías para no cambiarla."><input className={fieldClass} type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
+        <Field label={tr("Contraseña actual")}><input className={fieldClass} type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></Field>
+        <Field label={tr("Contraseña nueva")} hint={tr("Déjalas vacías para no cambiarla.")}><input className={fieldClass} type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
       </div>
-      <Button kind="primary" busy={busy} onClick={save}>Guardar cuenta</Button>
+      <Button kind="primary" busy={busy} onClick={save}>{tr("Guardar cuenta")}</Button>
       <Status {...status} />
     </Card>
   );
@@ -357,21 +358,21 @@ export function UninstallSection({ settings }: { settings: SettingsDTO }) {
     const ok = await confirm(
       deleteData
         ? {
-            title: "¿Desinstalación completa?",
-            message: "Se quitará la app y se BORRARÁN todos los datos de este PC: cuentas, tareas, apuntes, colores y conexiones con Moodle. No se puede deshacer. (Las copias de tus apuntes en Obsidian no se tocan.)",
-            confirmLabel: "Desinstalar y borrar todo",
+            title: tr("¿Desinstalación completa?"),
+            message: tr("Se quitará la app y se BORRARÁN todos los datos de este PC: cuentas, tareas, apuntes, colores y conexiones con Moodle. No se puede deshacer. (Las copias de tus apuntes en Obsidian no se tocan.)"),
+            confirmLabel: tr("Desinstalar y borrar todo"),
             danger: true,
           }
         : {
-            title: "¿Desinstalar Panel Grado?",
-            message: "Se quitará la app pero tus datos se quedan guardados en este PC: si la vuelves a instalar, lo tendrás todo como ahora.",
-            confirmLabel: "Desinstalar",
+            title: tr("¿Desinstalar Panel Grado?"),
+            message: tr("Se quitará la app pero tus datos se quedan guardados en este PC: si la vuelves a instalar, lo tendrás todo como ahora."),
+            confirmLabel: tr("Desinstalar"),
             danger: true,
           },
     );
     if (!ok) return;
     setBusy(true);
-    setStatus({ ok: null, text: "Abriendo el desinstalador de Windows… La app se cerrará." });
+    setStatus({ ok: null, text: tr("Abriendo el desinstalador de Windows… La app se cerrará.") });
     const r = await api("/api/uninstall", "POST", { deleteData });
     if (r.error) {
       setBusy(false);
@@ -381,13 +382,13 @@ export function UninstallSection({ settings }: { settings: SettingsDTO }) {
 
   return (
     <Card
-      title="Desinstalar"
-      description="Quita Panel Grado de este PC. Puedes conservar tus datos (por si lo reinstalas) o hacer una desinstalación completa que lo borra todo."
+      title={tr("Desinstalar")}
+      description={tr("Quita Panel Grado de este PC. Puedes conservar tus datos (por si lo reinstalas) o hacer una desinstalación completa que lo borra todo.")}
     >
       {!settings.canUninstall ? (
-        <p className="text-[12px] text-slate-500">Solo disponible en la app instalada.</p>
+        <p className="text-[12px] text-slate-500">{tr("Solo disponible en la app instalada.")}</p>
       ) : !open ? (
-        <Button kind="danger" onClick={() => setOpen(true)}>Desinstalar Panel Grado…</Button>
+        <Button kind="danger" onClick={() => setOpen(true)}>{tr("Desinstalar Panel Grado…")}</Button>
       ) : (
         <div className="space-y-2">
           <button
@@ -395,18 +396,18 @@ export function UninstallSection({ settings }: { settings: SettingsDTO }) {
             onClick={() => uninstall(false)}
             className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-left transition hover:bg-white/[0.08] disabled:opacity-50"
           >
-            <span className="block text-sm text-slate-100">Desinstalar y conservar mis datos</span>
-            <span className="block text-[12px] text-slate-400">Si vuelves a instalarla, lo tendrás todo como ahora.</span>
+            <span className="block text-sm text-slate-100">{tr("Desinstalar y conservar mis datos")}</span>
+            <span className="block text-[12px] text-slate-400">{tr("Si vuelves a instalarla, lo tendrás todo como ahora.")}</span>
           </button>
           <button
             disabled={busy}
             onClick={() => uninstall(true)}
             className="w-full rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-left transition hover:bg-rose-500/20 disabled:opacity-50"
           >
-            <span className="block text-sm text-rose-200">Desinstalación completa (borrar todo)</span>
-            <span className="block text-[12px] text-rose-300/70">Borra cuentas, tareas, apuntes y ajustes de todos los usuarios de este PC.</span>
+            <span className="block text-sm text-rose-200">{tr("Desinstalación completa (borrar todo)")}</span>
+            <span className="block text-[12px] text-rose-300/70">{tr("Borra cuentas, tareas, apuntes y ajustes de todos los usuarios de este PC.")}</span>
           </button>
-          <Button kind="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button>
+          <Button kind="ghost" disabled={busy} onClick={() => setOpen(false)}>{tr("Cancelar")}</Button>
         </div>
       )}
       <Status {...status} />
@@ -453,16 +454,16 @@ export function UpdatesSection() {
 
   const st = u?.status;
   const text =
-    st === "unsupported" ? "Solo funcionan en la app instalada."
-    : st === "checking" ? "Buscando actualizaciones…"
-    : st === "none" ? "Tienes la última versión."
-    : st === "available" ? `Descargando la versión ${u!.version}… ${u!.percent} %`
-    : st === "downloaded" ? `La versión ${u!.version} está lista para instalar.`
+    st === "unsupported" ? tr("Solo funcionan en la app instalada.")
+    : st === "checking" ? tr("Buscando actualizaciones…")
+    : st === "none" ? tr("Tienes la última versión.")
+    : st === "available" ? tr("Descargando la versión {v0}… {v1} %", { v0: u!.version, v1: u!.percent })
+    : st === "downloaded" ? tr("La versión {v0} está lista para instalar.", { v0: u!.version })
     : st === "error" ? u!.error
     : "";
 
   return (
-    <Card title="Actualizaciones" description={<>Versión instalada: <span className="text-slate-200">{current || "…"}</span>. La app busca versiones nuevas sola al abrirse y cada 6 horas.</>}>
+    <Card title={tr("Actualizaciones")} description={<>{tr("Versión instalada:")} <span className="text-slate-200">{current || "…"}</span>. {tr("La app busca versiones nuevas sola al abrirse y cada 6 horas.")}</>}>
       {st === "available" && (
         <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
           <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${u!.percent}%` }} />
@@ -470,7 +471,7 @@ export function UpdatesSection() {
       )}
       <div className="flex flex-wrap gap-2">
         {st === "downloaded" ? (
-          <Button kind="primary" busy={busy} onClick={() => act("install")}><Download className="h-4 w-4" /> Reiniciar y actualizar</Button>
+          <Button kind="primary" busy={busy} onClick={() => act("install")}><Download className="h-4 w-4" /> {tr("Reiniciar y actualizar")}</Button>
         ) : (
           <Button busy={busy || st === "checking" || st === "available"} disabled={st === "unsupported"} onClick={() => act("check")}>
             <RefreshCw className="h-4 w-4" /> Buscar actualizaciones

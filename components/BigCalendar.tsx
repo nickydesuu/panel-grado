@@ -7,6 +7,7 @@ import type { SubjectDTO, TaskDTO } from "@/lib/types";
 import { addDaysKey, dayKey, fmt, weekStartKey } from "@/lib/format";
 import { normalize } from "@/lib/subjects";
 import { Panel } from "./Panel";
+import { tr } from "@/lib/i18n";
 
 const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const MAX_CHIPS = 4;
@@ -62,15 +63,15 @@ export function BigCalendar({
     <div className="flex min-h-0 flex-1 gap-3">
       <Panel
         icon={CalendarDays}
-        title="Calendario"
+        title={tr("Calendario")}
         className="flex-1"
         bodyClassName="flex flex-col p-4 pt-3"
         right={
           <div className="flex items-center gap-3">
             <span className="hidden whitespace-nowrap text-[11px] text-slate-500 xl:inline">
-              {monthTasks.length} entregas · {monthTasks.filter((t) => t.status === "SUBMITTED").length} hechas
+              {tr("{n} entregas · {m} hechas", { n: monthTasks.length, m: monthTasks.filter((t) => t.status === "SUBMITTED").length })}
             </span>
-            <button onClick={goToday} className="h-7 rounded-md border border-white/10 bg-white/[0.04] px-2.5 text-xs text-slate-300 hover:text-white">Hoy</button>
+            <button onClick={goToday} className="h-7 rounded-md border border-white/10 bg-white/[0.04] px-2.5 text-xs text-slate-300 hover:text-white">{tr("Hoy")}</button>
             <div className="flex items-center gap-1">
               <button onClick={() => shift(-1)} className="rounded p-1 text-slate-400 hover:bg-white/5 hover:text-white"><ChevronLeft className="h-4 w-4" /></button>
               <span className="w-40 text-center text-sm font-light text-white first-letter:uppercase">{fmt(`${month}-15T12:00:00Z`, { month: "long", year: "numeric" })}</span>
@@ -80,7 +81,7 @@ export function BigCalendar({
         }
       >
         <div className="grid shrink-0 grid-cols-7 pb-2 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-          {WEEKDAYS.map((d) => <span key={d} className="truncate px-2"><span className="xl:hidden">{d.slice(0, 3)}</span><span className="hidden xl:inline">{d}</span></span>)}
+          {WEEKDAYS.map((d) => <span key={d} className="truncate px-2"><span className="xl:hidden">{tr(d).slice(0, 3)}</span><span className="hidden xl:inline">{tr(d)}</span></span>)}
         </div>
         <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1.5">
           {days.map((d, i) => {
@@ -110,7 +111,7 @@ export function BigCalendar({
                     {Number(d.slice(8))}
                   </span>
                   <button
-                    title="Nueva tarea este día"
+                    title={tr("Nueva tarea este día")}
                     onClick={(e) => { e.stopPropagation(); onNew(d); }}
                     className="ml-auto rounded p-0.5 text-slate-500 opacity-0 transition hover:bg-white/10 hover:text-accent group-hover:opacity-100"
                   >
@@ -134,15 +135,15 @@ export function BigCalendar({
               {s.code}
             </span>
           ))}
-          <span className="ml-auto text-slate-500">Doble clic en un día para añadir una tarea · clic en una tarea para editarla</span>
+          <span className="ml-auto text-slate-500">{tr("Doble clic en un día para añadir una tarea · clic en una tarea para editarla")}</span>
         </div>
       </Panel>
 
       {/* Detalle del día seleccionado */}
-      <Panel icon={CalendarDays} title="Día seleccionado" className="w-[320px] shrink-0" bodyClassName="thin-scroll flex flex-col overflow-y-auto p-4">
+      <Panel icon={CalendarDays} title={tr("Día seleccionado")} className="w-[320px] shrink-0" bodyClassName="thin-scroll flex flex-col overflow-y-auto p-4">
         <p className="text-lg font-light text-white first-letter:uppercase">{fmt(`${selected}T12:00:00Z`, { weekday: "long", day: "numeric", month: "long" })}</p>
         <p className="mb-4 text-xs text-slate-500">
-          {selectedTasks.length ? `${selectedTasks.length} ${selectedTasks.length === 1 ? "entrega" : "entregas"}` : "Sin entregas"}
+          {selectedTasks.length ? tr(selectedTasks.length === 1 ? "{n} entrega" : "{n} entregas", { n: selectedTasks.length }) : tr("Sin entregas")}
         </p>
         <ul className="space-y-2">
           {selectedTasks.map((t) => {
@@ -156,7 +157,7 @@ export function BigCalendar({
                 <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
                   {t.subject && <span className="rounded px-1.5 py-px" style={{ background: `${color}1f`, color }}>{t.subject.code}</span>}
                   <span>{fmt(t.dueAt!, { hour: "2-digit", minute: "2-digit" })}</span>
-                  <span className="ml-auto">{STATUS_LABEL[t.status]}{t.status === "IN_PROGRESS" ? ` · ${t.progress}%` : ""}</span>
+                  <span className="ml-auto">{tr(STATUS_LABEL[t.status])}{t.status === "IN_PROGRESS" ? ` · ${t.progress}%` : ""}</span>
                 </div>
                 <div className="mt-2 flex gap-1.5">
                   <button onClick={() => onEdit(t)} className="flex h-7 items-center gap-1.5 rounded-md border border-white/10 px-2 text-[11px] text-slate-300 hover:text-white">
@@ -168,7 +169,7 @@ export function BigCalendar({
                     </button>
                   )}
                   {t.url && (
-                    <a href={t.url} target="_blank" rel="noreferrer" className="flex h-7 items-center rounded-md border border-white/10 px-2 text-[11px] text-slate-300 hover:text-accent">{/moodle/i.test(t.url) ? "Moodle" : "Enlace"}</a>
+                    <a href={t.url} target="_blank" rel="noreferrer" className="flex h-7 items-center rounded-md border border-white/10 px-2 text-[11px] text-slate-300 hover:text-accent">{/moodle/i.test(t.url) ? tr("Moodle") : tr("Enlace")}</a>
                   )}
                 </div>
               </li>

@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { LogIn, UserPlus } from "lucide-react";
 import { Button, Field, Status, api, fieldClass } from "./settings/ui";
+import { LanguagePicker } from "./LanguagePicker";
+import { t } from "@/lib/i18n";
+import { tr } from "@/lib/i18n";
 
 /** Pantalla de entrada: eliges tu usuario, pones tu contraseña y entras. */
 export function LoginScreen({ users }: { users: { username: string; displayName: string }[] }) {
@@ -30,8 +33,8 @@ export function LoginScreen({ users }: { users: { username: string; displayName:
         <div className="mb-6 flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon-192.png" alt="" className="h-16 w-16" />
-          <h1 className="mt-3 text-2xl font-light text-white">Panel Grado</h1>
-          <p className="text-sm text-slate-400">¿Quién eres?</p>
+          <h1 className="mt-3 text-2xl font-light text-white">{tr("Panel Grado")}</h1>
+          <p className="text-sm text-slate-400">{t("¿Quién eres?")}</p>
         </div>
 
         <div className="mb-5 grid grid-cols-3 gap-2">
@@ -55,7 +58,7 @@ export function LoginScreen({ users }: { users: { username: string; displayName:
 
         {username && (
           <div className="space-y-4">
-            <Field label="Contraseña">
+            <Field label={t("Contraseña")}>
               <input autoFocus className={fieldClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
             </Field>
             <button
@@ -63,16 +66,17 @@ export function LoginScreen({ users }: { users: { username: string; displayName:
               disabled={busy || !password}
               className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/15 text-sm font-medium text-accent transition hover:bg-accent/25 disabled:opacity-50"
             >
-              <LogIn className="h-4 w-4" /> {busy ? "Entrando…" : "Entrar"}
+              <LogIn className="h-4 w-4" /> {busy ? t("Entrando…") : t("Entrar")}
             </button>
           </div>
         )}
         <div className="mt-3"><Status ok={false} text={error} /></div>
 
-        <div className="mt-6 border-t border-white/5 pt-4 text-center">
+        <div className="mt-6 flex items-center justify-between border-t border-white/5 pt-4">
           <Button kind="ghost" onClick={() => router.push("/setup?nueva=1")} className="h-9 text-[13px]">
-            <UserPlus className="h-4 w-4" /> Crear otra cuenta en este PC
+            <UserPlus className="h-4 w-4" /> {t("Crear otra cuenta en este PC")}
           </Button>
+          <LanguagePicker compact />
         </div>
       </form>
     </main>
