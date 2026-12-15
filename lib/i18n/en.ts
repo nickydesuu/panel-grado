@@ -626,4 +626,9 @@ export const EN: Record<string, string> = {
   "Esta sesión es de otra cuenta": "This session belongs to another account",
   "Supabase pide confirmar el correo: desactiva «Confirm email» en Authentication → Providers → Email": "Supabase asks to confirm the email: turn off “Confirm email” in Authentication → Providers → Email",
   "Cada 5 minutos": "Every 5 minutes",
+  "Personalización": "Customisation",
+  "Personalización: colores, fondo y tamaño": "Customisation: colours, background and size",
+  "Tamaño de la interfaz": "Interface size",
+  "Automático (se ajusta a la pantalla)": "Automatic (fits your screen)",
+  "Si algo se ve cortado o muy grande, quita «Automático» y ajústalo aquí.": "If something looks cut off or too big, untick “Automatic” and adjust it here.",
 };

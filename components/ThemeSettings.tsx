@@ -107,7 +107,7 @@ export function ThemeSettings({
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onMouseDown={onClose}>
       <aside onMouseDown={(e) => e.stopPropagation()} className="glass m-3 flex w-[360px] flex-col overflow-hidden" style={{ background: "color-mix(in srgb, var(--glass-tint) 92%, transparent)", backdropFilter: "blur(24px)" }}>
         <header className="flex items-center border-b border-white/5 px-5 py-3.5">
-          <h3 className="text-sm font-medium text-white">{tr("Colores")}</h3>
+          <h3 className="text-sm font-medium text-white">{tr("Personalización")}</h3>
           <button onClick={() => setTheme({ ...DEFAULT_THEME, ...keepImage(theme) })} title={tr("Restablecer colores (la imagen de fondo se mantiene)")} className="ml-auto flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-slate-400 hover:bg-white/5 hover:text-slate-200">
             <RotateCcw className="h-3.5 w-3.5" /> {tr("Restablecer")}
           </button>
@@ -117,6 +117,7 @@ export function ThemeSettings({
         </header>
 
         <div className="thin-scroll flex-1 space-y-6 overflow-y-auto px-5 py-4">
+          <UiScaleSection />
           <Section title={tr("Temas")}>
             <div className="grid grid-cols-2 gap-2">
               {PRESETS.map((p) => (
@@ -216,5 +217,36 @@ function Slider({ label, value, min, max, unit, onChange }: { label: string; val
       </div>
       <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
     </label>
+  );
+}
+
+/** Tamaño de la interfaz (zoom de la ventana): automático según la pantalla o a mano. Solo en la app. */
+function UiScaleSection() {
+  const [info, setInfo] = useState<{ available: boolean; mode?: "auto" | "manual"; current?: number } | null>(null);
+  const [value, setValue] = useState(100);
+  useEffect(() => {
+    void fetch("/api/ui-scale").then((r) => r.json()).then((j) => { setInfo(j); if (j.current) setValue(Math.round(j.current * 100)); }).catch(() => undefined);
+  }, []);
+  async function set(scale: number | "auto") {
+    const r = await fetch("/api/ui-scale", { method: "POST", body: JSON.stringify({ scale }) }).then((x) => x.json()).catch(() => null);
+    if (r?.available) { setInfo(r); setValue(Math.round(r.current * 100)); }
+  }
+  if (!info?.available) return null;
+  const auto = info.mode === "auto";
+  return (
+    <Section title={tr("Tamaño de la interfaz")}>
+      <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+        <input type="checkbox" checked={auto} onChange={(e) => set(e.target.checked ? "auto" : value / 100)} className="h-4 w-4 accent-[var(--accent)]" />
+        {tr("Automático (se ajusta a la pantalla)")}
+      </label>
+      <div className={clsx("flex items-center gap-3", auto && "opacity-50")}>
+        <input type="range" min={60} max={140} step={5} value={value} disabled={auto}
+          onChange={(e) => setValue(Number(e.target.value))}
+          onPointerUp={() => !auto && set(value / 100)} onKeyUp={() => !auto && set(value / 100)}
+          className="flex-1 accent-[var(--accent)]" />
+        <span className="w-10 text-right text-xs tabular-nums text-slate-300">{value}%</span>
+      </div>
+      <p className="text-[11px] text-slate-500">{tr("Si algo se ve cortado o muy grande, quita «Automático» y ajústalo aquí.")}</p>
+    </Section>
   );
 }

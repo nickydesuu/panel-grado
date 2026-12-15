@@ -16,6 +16,8 @@ const path = require("path");
 const http = require("http");
 
 app.setName("Panel Grado"); // → userData = %APPDATA%\Panel Grado
+// Pruebas con la app SIN instalar: otra carpeta de datos, para no tocar nunca la de una instalación real
+if (!app.isPackaged || process.env.PANEL_TEST_PROFILE) app.setPath("userData", path.join(app.getPath("appData"), `Panel Grado (prueba${process.env.PANEL_TEST_PROFILE ? " " + process.env.PANEL_TEST_PROFILE : ""})`));
 app.setAppUserModelId("cat.panelgrado.app"); // necesario para las notificaciones de Windows
 
 const TITLEBAR_HEIGHT = 36; // igual que --tb en app/globals.css
@@ -40,6 +42,8 @@ const MAIN_TEXT = {
     updTitle: "Panel Grado {v} lista", updBody: "Ve a Ajustes → Actualizaciones para instalarla (o se instalará sola al salir).",
     hideTitle: "Panel Grado sigue abierto", hideBody: "Está en la bandeja del sistema. Para cerrarlo del todo: clic derecho en el icono → Salir.",
     open: "Abrir Panel Grado", sync: "Sincronizar ahora", quit: "Salir",
+    updating: "Actualizando Panel Grado", updatingBody: "Instalando la versión {v}. La app se volverá a abrir sola en unos segundos…",
+    updatingSlow: "Está tardando más de lo normal. Si no se abre sola, ábrela desde el escritorio.", close: "Cerrar",
   },
   ca: {
     startFail: "Panel Grado no s'ha pogut iniciar", log: "Registre",
@@ -48,6 +52,8 @@ const MAIN_TEXT = {
     updTitle: "Panel Grado {v} a punt", updBody: "Ves a Configuració → Actualitzacions per instal·lar-la (o s'instal·larà sola en sortir).",
     hideTitle: "Panel Grado continua obert", hideBody: "És a la safata del sistema. Per tancar-lo del tot: clic dret a la icona → Surt.",
     open: "Obre Panel Grado", sync: "Sincronitza ara", quit: "Surt",
+    updating: "Actualitzant Panel Grado", updatingBody: "Instal·lant la versió {v}. L'app es tornarà a obrir sola d'aquí a uns segons…",
+    updatingSlow: "Està trigant més del normal. Si no s'obre sola, obre-la des de l'escriptori.", close: "Tanca",
   },
   en: {
     startFail: "Panel Grado could not start", log: "Log",
@@ -56,6 +62,8 @@ const MAIN_TEXT = {
     updTitle: "Panel Grado {v} ready", updBody: "Go to Settings → Updates to install it (or it will install itself when you quit).",
     hideTitle: "Panel Grado is still running", hideBody: "It is in the system tray. To close it completely: right-click the icon → Quit.",
     open: "Open Panel Grado", sync: "Sync now", quit: "Quit",
+    updating: "Updating Panel Grado", updatingBody: "Installing version {v}. The app will reopen by itself in a few seconds…",
+    updatingSlow: "This is taking longer than usual. If it does not reopen, open it from the desktop.", close: "Close",
   },
 };
 const langFile = () => path.join(app.getPath("userData"), "language.txt");
@@ -173,8 +181,18 @@ globalThis.__panelHost = {
   installUpdate() {
     if (updateState.status !== "downloaded") return "Aún no hay ninguna actualización descargada";
     quitting = true;
-    setImmediate(() => autoUpdater.quitAndInstall(true, true)); // instala sin preguntas y vuelve a abrir la app
+    showUpdatingWindow(updateState.version);
+    // instala sin preguntas y vuelve a abrir la app (la ventanita de "Actualizando…" sigue abierta mientras)
+    setTimeout(() => autoUpdater.quitAndInstall(true, true), 700);
     return "";
+  },
+  /** Tamaño de la interfaz: "auto" o un factor (0.5-1.6), y el que se está usando ahora. */
+  getUiScale: () => ({ mode: uiScale === "auto" ? "auto" : "manual", scale: uiScale === "auto" ? null : uiScale, current: currentZoom() }),
+  setUiScale(v) {
+    uiScale = typeof v === "number" && v >= 0.5 && v <= 1.6 ? Math.round(v * 100) / 100 : "auto";
+    try { fs.writeFileSync(uiFile(), JSON.stringify({ scale: uiScale })); } catch {}
+    applyZoom();
+    return { mode: uiScale === "auto" ? "auto" : "manual", scale: uiScale === "auto" ? null : uiScale, current: currentZoom() };
   },
   getLaunchAtLogin: () => app.getLoginItemSettings().openAtLogin,
   setLaunchAtLogin: (on) => app.setLoginItemSettings({ openAtLogin: Boolean(on), args: ["--hidden"] }),
@@ -222,6 +240,51 @@ function friendlyUpdateError(e) {
   if (/ENOTFOUND|ETIMEDOUT|ECONNRE|net::|getaddrinfo/i.test(msg)) return "Sin conexión a internet";
   if (/404|latest\.yml/i.test(msg)) return "Todavía no hay ninguna versión publicada";
   return msg.split("\n")[0].slice(0, 200);
+}
+
+/**
+ * Ventanita "Actualizando…" mientras se instala la versión nueva. La app se cierra para instalarse, así
+ * que no puede ser una ventana suya: es un .hta (mshta, incluido en Windows) que se cierra solo cuando el
+ * panel vuelve a responder (la app nueva ya está abierta).
+ */
+function showUpdatingWindow(version) {
+  try {
+    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const port = new URL(baseUrl).port || "47319";
+    const icon = fs.existsSync(iconPath) ? iconPath.replace(/\\/g, "/") : "";
+    const hta = `<!DOCTYPE html><html><head><meta http-equiv="x-ua-compatible" content="ie=9"><meta charset="utf-8">
+<title>${esc(T("updating"))}</title>
+<hta:application id="upd" applicationname="PanelGradoUpdate" border="none" caption="no" showintaskbar="yes" singleinstance="yes" scroll="no" icon="${esc(icon)}" />
+<style>
+html,body{margin:0;height:100%;background:#0f1426;font-family:"Segoe UI",sans-serif;color:#e2e8f0;overflow:hidden}
+.box{height:100%;box-sizing:border-box;border:1px solid #334155;padding:26px 28px;background:#0f1426}
+h1{font-size:17px;font-weight:400;margin:0 0 8px 0;color:#fff}
+p{font-size:13px;color:#94a3b8;margin:0 0 18px 0;line-height:1.45}
+.bar{height:6px;background:#1e293b;border-radius:3px;overflow:hidden;position:relative}
+.fill{position:absolute;height:6px;width:35%;background:#22d3ee;border-radius:3px;left:-35%}
+button{margin-top:16px;background:#164e63;color:#a5f3fc;border:1px solid #0e7490;padding:6px 14px;font-size:12px;display:none}
+</style></head><body><div class="box">
+<h1>${esc(T("updating"))}</h1><p id="msg">${esc(T("updatingBody", version))}</p>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<button id="btn" onclick="window.close()">${esc(T("close"))}</button></div>
+<script>
+var k=(screen.deviceXDPI||96)/(screen.logicalXDPI||96),W=Math.round(480*k),H=Math.round(200*k);try{window.resizeTo(W,H);window.moveTo((screen.availWidth-W)/2,(screen.availHeight-H)/2);}catch(e){}
+var x=-35;setInterval(function(){x+=1.4;if(x>100)x=-35;document.getElementById("fill").style.left=x+"%";},30);
+var t0=new Date().getTime(),slow=false;
+function check(){
+  var el=(new Date().getTime()-t0)/1000;
+  if(el>6){try{var r=new ActiveXObject("MSXML2.XMLHTTP");r.open("GET","http://127.0.0.1:${port}/manifest.webmanifest?t="+new Date().getTime(),false);r.send();if(r.status==200){setTimeout(function(){window.close();},1500);return;}}catch(e){}}
+  if(el>180&&!slow){slow=true;document.getElementById("msg").innerHTML="${esc(T("updatingSlow")).replace(/"/g, "&quot;")}";document.getElementById("btn").style.display="inline-block";}
+  setTimeout(check,1500);
+}
+setTimeout(check,1000);
+</script></body></html>`;
+    const file = path.join(app.getPath("temp"), "panel-grado-actualizando.hta");
+    fs.writeFileSync(file, hta, "utf8");
+    spawn("mshta.exe", [file], { detached: true, stdio: "ignore" }).unref();
+  } catch (e) {
+    console.error("[update] ventanita", e);
+  }
 }
 
 function uninstallerPath() {
@@ -298,8 +361,8 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1600,
     height: 1000,
-    minWidth: 1100,
-    minHeight: 700,
+    minWidth: 900,
+    minHeight: 600,
     show: false,
     backgroundColor: "#04060d",
     icon: iconPath,
@@ -313,6 +376,11 @@ function createWindow() {
   });
   win.removeMenu();
   win.loadURL(baseUrl);
+  // Tamaño de la interfaz: se ajusta solo al tamaño de la ventana (o al que elijas en Personalización)
+  win.on("resize", applyZoom);
+  win.on("maximize", applyZoom);
+  win.on("unmaximize", applyZoom);
+  win.webContents.on("did-finish-load", applyZoom);
 
   win.once("ready-to-show", () => {
     if (!startHidden) {
@@ -344,6 +412,40 @@ function createWindow() {
       shell.openExternal(url);
     }
   });
+}
+
+/* ------------------------------ tamaño de la interfaz (zoom) ------------------------------ */
+
+// El panel está pensado para unos 1600 × 950 píxeles. En pantallas más pequeñas (o con el escalado de
+// Windows al 125-150 %) se hace todo un poco más pequeño para que quepa sin barras de desplazamiento.
+const DESIGN_W = 1600;
+const DESIGN_H = 950;
+const uiFile = () => path.join(app.getPath("userData"), "ui.json");
+let uiScale = (() => {
+  try {
+    const v = JSON.parse(fs.readFileSync(uiFile(), "utf8")).scale;
+    return typeof v === "number" && v >= 0.5 && v <= 1.6 ? v : "auto";
+  } catch {
+    return "auto";
+  }
+})();
+
+function autoZoom() {
+  if (!win || win.isDestroyed()) return 1;
+  const [w, h] = win.getContentSize();
+  return Math.max(0.6, Math.min(1.15, Math.min(w / DESIGN_W, h / DESIGN_H)));
+}
+
+function currentZoom() {
+  return Math.round((uiScale === "auto" ? autoZoom() : uiScale) * 100) / 100;
+}
+
+function applyZoom() {
+  if (!win || win.isDestroyed()) return;
+  const z = currentZoom();
+  if (Math.abs(win.webContents.getZoomFactor() - z) > 0.005) win.webContents.setZoomFactor(z);
+  // La barra de título de la web debe medir lo mismo que los botones de Windows (36 px reales)
+  win.webContents.executeJavaScript(`document.documentElement.style.setProperty("--tb-real", "${(TITLEBAR_HEIGHT / z).toFixed(2)}px"); document.documentElement.style.setProperty("--tb-pr", "${(150 / z).toFixed(1)}px")`).catch(() => {});
 }
 
 function showWindow() {
@@ -386,6 +488,8 @@ async function main() {
   createTray();
   createWindow();
   setupUpdater();
+  // Solo para probar la ventanita de "Actualizando…" sin publicar una versión
+  if (process.argv.includes("--test-updating-window")) setTimeout(() => showUpdatingWindow(app.getVersion()), 3000);
 }
 
 app.on("before-quit", () => {

@@ -19,7 +19,7 @@
 }
 
 /* App de escritorio: la ventana no tiene barra de Windows; la pone el panel (TitleBar). */
-html.app-frame { --tb: 36px; }
+html.app-frame { --tb: var(--tb-real, 36px); } /* 36 px reales aunque la interfaz esté ampliada o reducida */
 html.app-frame body { padding-top: var(--tb); }
 .titlebar { display: none; -webkit-app-region: drag; app-region: drag; }
 html.app-frame .titlebar { display: flex; }

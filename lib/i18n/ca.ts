@@ -626,4 +626,9 @@ export const CA: Record<string, string> = {
   "Esta sesión es de otra cuenta": "Aquesta sessió és d'un altre compte",
   "Supabase pide confirmar el correo: desactiva «Confirm email» en Authentication → Providers → Email": "Supabase demana confirmar el correu: desactiva «Confirm email» a Authentication → Providers → Email",
   "Cada 5 minutos": "Cada 5 minuts",
+  "Personalización": "Personalització",
+  "Personalización: colores, fondo y tamaño": "Personalització: colors, fons i mida",
+  "Tamaño de la interfaz": "Mida de la interfície",
+  "Automático (se ajusta a la pantalla)": "Automàtica (s'ajusta a la pantalla)",
+  "Si algo se ve cortado o muy grande, quita «Automático» y ajústalo aquí.": "Si alguna cosa es veu tallada o massa gran, treu «Automàtica» i ajusta-ho aquí.",
 };

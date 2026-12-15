@@ -224,11 +224,11 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </button>
           <button
             onClick={() => setShowColors(true)}
-            title={tr("Configurar colores")}
+            title={tr("Personalización: colores, fondo y tamaño")}
             className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm font-light text-slate-300 transition hover:border-accent/40 hover:text-white"
           >
             <Palette className="h-4 w-4 text-accent" strokeWidth={1.5} />
-            {tr("Colores")}
+            {tr("Personalización")}
           </button>
         </header>
 

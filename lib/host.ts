@@ -24,8 +24,17 @@ export interface PanelHost {
   setLanguage?(lang: string): void;
   /** "" si se ha lanzado el desinstalador (la app se cierra sola), o el mensaje de error. */
   uninstall(deleteData: boolean): string;
+  getUiScale?(): UiScale;
+  setUiScale?(scale: number | "auto"): UiScale;
   getLaunchAtLogin(): boolean;
   setLaunchAtLogin(on: boolean): void;
+}
+
+/** Tamaño de la interfaz (zoom de la ventana). */
+export interface UiScale {
+  mode: "auto" | "manual";
+  scale: number | null; // el elegido a mano
+  current: number; // el que se usa ahora
 }
 
 export interface UpdateState {
