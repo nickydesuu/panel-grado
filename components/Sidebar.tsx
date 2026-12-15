@@ -11,6 +11,7 @@ import type { DashboardData, SyncLogDTO, TaskDTO } from "@/lib/types";
 import { timeAgo } from "@/lib/format";
 import { currentLocale, tr } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
+import { ConnectionIcon } from "./ConnectionIcon";
 
 export type NavKey = "dashboard" | "calendario" | "clases" | "apuntes" | "notas" | "avisos" | "ajustes";
 
@@ -101,7 +102,7 @@ export function Sidebar({
 
       {/* Estado de sincronización */}
       <div className={"mx-3 mb-3 mt-auto rounded-xl border border-white/5 bg-white/[0.03] p-3"}>
-        <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">{tr("Sincronización")}</p>
+        <p className="mb-1 flex items-center text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">{tr("Sincronización")}<ConnectionIcon className="ml-auto" /></p>
         <p className="mb-2 text-[10.5px] leading-snug text-slate-500">
           {data.config.autoSync ? (
             <>

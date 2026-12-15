@@ -581,4 +581,6 @@ export const EN: Record<string, string> = {
   "¿Ya usas Panel Grado en otro PC con la nube? Conecta este PC a tu nube": "Already using Panel Grado on another PC with the cloud? Connect this PC to your cloud",
   "{n} franja": "{n} slot",
   "{n} franjas": "{n} slots",
+  "Con internet": "Online",
+  "Sin internet": "Offline",
 };

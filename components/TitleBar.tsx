@@ -1,3 +1,5 @@
+import { ConnectionIcon } from "./ConnectionIcon";
+
 /**
  * Barra de título de la app de escritorio (Electron): icono + nombre, y se arrastra para mover la
  * ventana (doble clic = maximizar). Los botones de minimizar / maximizar / cerrar los pone Windows
@@ -9,6 +11,7 @@ export function TitleBar() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icon-192.png" alt="" className="h-[18px] w-[18px]" draggable={false} />
       <span className="text-[12.5px] font-light tracking-wide text-slate-300">Panel Grado</span>
+      <ConnectionIcon withLabel className="ml-auto" />
     </div>
   );
 }

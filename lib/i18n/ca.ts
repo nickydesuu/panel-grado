@@ -581,4 +581,6 @@ export const CA: Record<string, string> = {
   "¿Ya usas Panel Grado en otro PC con la nube? Conecta este PC a tu nube": "Ja fas servir Panel Grado en un altre PC amb el núvol? Connecta aquest PC al teu núvol",
   "{n} franja": "{n} franja",
   "{n} franjas": "{n} franges",
+  "Con internet": "Amb internet",
+  "Sin internet": "Sense internet",
 };
