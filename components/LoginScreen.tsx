@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import clsx from "clsx";
+import { LogIn, UserPlus } from "lucide-react";
+import { Button, Field, Status, api, fieldClass } from "./settings/ui";
+
+/** Pantalla de entrada: eliges tu usuario, pones tu contraseña y entras. */
+export function LoginScreen({ users }: { users: { username: string; displayName: string }[] }) {
+  const router = useRouter();
+  const [username, setUsername] = useState(users.length === 1 ? users[0].username : "");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function login(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const r = await api("/api/auth/login", "POST", { username, password });
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    window.location.assign("/"); // recarga completa: se aplica el tema de este usuario
+  }
+
+  return (
+    <main className="flex min-h-[calc(100vh-var(--tb))] items-center justify-center p-6">
+      <form onSubmit={login} className="glass w-[420px] p-8" noValidate>
+        <div className="mb-6 flex flex-col items-center text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon-192.png" alt="" className="h-16 w-16" />
+          <h1 className="mt-3 text-2xl font-light text-white">Panel Grado</h1>
+          <p className="text-sm text-slate-400">¿Quién eres?</p>
+        </div>
+
+        <div className="mb-5 grid grid-cols-3 gap-2">
+          {users.map((u) => (
+            <button
+              type="button"
+              key={u.username}
+              onClick={() => { setUsername(u.username); setError(""); }}
+              className={clsx(
+                "flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition",
+                username === u.username ? "border-accent/50 bg-accent/10" : "border-white/10 hover:bg-white/[0.04]",
+              )}
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-slate-700 to-slate-900 text-lg font-light text-white">
+                {u.displayName.charAt(0).toUpperCase()}
+              </span>
+              <span className="w-full truncate text-[12px] text-slate-200">{u.displayName}</span>
+            </button>
+          ))}
+        </div>
+
+        {username && (
+          <div className="space-y-4">
+            <Field label="Contraseña">
+              <input autoFocus className={fieldClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            </Field>
+            <button
+              type="submit"
+              disabled={busy || !password}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-accent/40 bg-accent/15 text-sm font-medium text-accent transition hover:bg-accent/25 disabled:opacity-50"
+            >
+              <LogIn className="h-4 w-4" /> {busy ? "Entrando…" : "Entrar"}
+            </button>
+          </div>
+        )}
+        <div className="mt-3"><Status ok={false} text={error} /></div>
+
+        <div className="mt-6 border-t border-white/5 pt-4 text-center">
+          <Button kind="ghost" onClick={() => router.push("/setup?nueva=1")} className="h-9 text-[13px]">
+            <UserPlus className="h-4 w-4" /> Crear otra cuenta en este PC
+          </Button>
+        </div>
+      </form>
+    </main>
+  );
+}

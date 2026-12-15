@@ -1,0 +1,123 @@
+{
+  "name": "panel-grado",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/build-migrations.cjs && next dev -p 3100",
+    "build": "node scripts/build-migrations.cjs && next build && node scripts/prepare-standalone.cjs && node scripts/bundle-main.cjs",
+    "lint": "tsc --noEmit",
+    "app:dev": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win nsis",
+    "postinstall": "prisma generate",
+    "release": "npm run build && electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.91.0",
+    "next": "^16.5.1",
+    "node-cron": "^4.6.0",
+    "node-ical": "^0.27.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "playwright": "^1.66.0",
+    "postcss": "^8.5.35",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "electron-winstaller": false
+  },
+  "productName": "Panel Grado",
+  "description": "Panel para gestionar tus entregas, asignaturas y apuntes del grado",
+  "main": "electron-build/main.cjs",
+  "author": "Panel Grado",
+  "build": {
+    "appId": "cat.panelgrado.app",
+    "productName": "Panel Grado",
+    "copyright": "Panel Grado",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron-build/**/*",
+      "package.json",
+      "!**/node_modules/**/*"
+    ],
+    "npmRebuild": false,
+    "extraResources": [
+      {
+        "from": ".next/standalone",
+        "to": "server",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": ".next/standalone/node_modules",
+        "to": "server/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "assets/panel.ico",
+        "to": "panel.ico"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/panel.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Panel Grado",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/panel.ico",
+      "uninstallerIcon": "assets/panel.ico",
+      "artifactName": "Panel-Grado-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "nickydesuu",
+        "repo": "panel-grado",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nickydesuu/panel-grado.git"
+  }
+}

@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Valores por defecto del tema (el panel de colores los sobrescribe en <html>) */
+:root {
+  --accent: #22d3ee;
+  --accent-2: #a78bfa;
+  --bg: #04060d;
+  --glow-1: #7c3aed;
+  --glow-2: #4338ca;
+  --glow-3: #0891b2;
+  --glow-strength: 0.3;
+  --glass-tint: #020617;
+  --glass-alpha: 45%;
+  --glass-blur: 12px;
+  --bg-image: none;
+  --bg-image-dim: 0;
+  --bg-image-blur: 0px;
+  --tb: 0px; /* alto de la barra de título (solo en la app de escritorio) */
+}
+
+/* App de escritorio: la ventana no tiene barra de Windows; la pone el panel (TitleBar). */
+html.app-frame { --tb: 36px; }
+html.app-frame body { padding-top: var(--tb); }
+.titlebar { display: none; -webkit-app-region: drag; app-region: drag; }
+html.app-frame .titlebar { display: flex; }
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent-2);
+}
+
+/* Tarjeta de cristal (glassmorphism) */
+@utility glass {
+  border-radius: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: color-mix(in srgb, var(--glass-tint) var(--glass-alpha), transparent);
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+}
+
+/* El fondo va solo en <html>: si <body> tuviera fondo propio taparía la capa de fondo
+   (imagen y destellos), que está detrás con z-index negativo. */
+html {
+  background: var(--bg);
+}
+html, body {
+  height: 100%;
+  color: #e2e8f0;
+  color-scheme: dark;
+}
+
+/* Scroll fino dentro de los paneles */
+.thin-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.12) transparent; }
+.thin-scroll::-webkit-scrollbar { width: 6px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.12); border-radius: 9999px; }
+
+.recharts-wrapper *:focus { outline: none; }
+
+input[type="color"] { -webkit-appearance: none; appearance: none; border: none; padding: 0; background: none; cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 1px solid rgb(255 255 255 / 0.15); border-radius: 6px; }
+
+/* Animaciones de los diálogos y notificaciones del panel */
+@keyframes dialog-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes dialog-pop { from { opacity: 0; transform: translateY(6px) scale(0.97) } to { opacity: 1; transform: none } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(16px) } to { opacity: 1; transform: none } }
+.dialog-backdrop { animation: dialog-fade 140ms ease-out; }
+.dialog-card { animation: dialog-pop 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.toast-card { animation: toast-in 200ms ease-out; }

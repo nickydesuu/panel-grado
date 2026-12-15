@@ -1,0 +1,139 @@
+// Panel Grado (app de escritorio): base de datos multiusuario.
+// Cada usuario tiene sus propias asignaturas, tareas, apuntes, ajustes y registros de sincronización.
+// SQLite no admite enums: los estados son String (valores en lib/types.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique // para iniciar sesión (minúsculas)
+  displayName  String // "Ana"
+  course       String        @default("") // "CFGS ASIX · 1r · S1SX"
+  passwordHash String // scrypt
+  createdAt    DateTime      @default(now())
+  settings     UserSettings?
+  sessions     Session[]
+  subjects     Subject[]
+  tasks        Task[]
+  notes        Note[]
+  syncLogs     SyncLog[]
+}
+
+model Session {
+  id        String   @id // hash SHA-256 del token de la cookie (el token en sí no se guarda)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Conexiones y preferencias de cada usuario (lo que antes estaba en .env.local).
+model UserSettings {
+  userId        String    @id
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  setupDone     Boolean   @default(false) // asistente terminado
+  calendarUrl   String? // enlace de exportación del calendario (.ics)
+  moodleUrl     String?
+  moodleUser    String?
+  moodlePassEnc String? // contraseña de Moodle CIFRADA (ver lib/secret.ts)
+  moodleMode    String    @default("auto") // auto | api | playwright
+  syncEveryMin  Int       @default(60) // 0 = solo manual
+  createFrom    DateTime? // solo se crean entregas nuevas con fecha desde aquí
+  vaultPath     String? // carpeta de la bóveda de Obsidian (opcional)
+  theme         String? // tema visual (JSON)
+  updatedAt     DateTime  @updatedAt
+}
+
+model Subject {
+  id             String   @id @default(cuid())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  code           String // nombre corto que se muestra
+  name           String // nombre completo
+  teachers       String?
+  color          String
+  hoursPerWeek   Int      @default(0)
+  moodleCourseId Int?
+  active         Boolean  @default(true) // false = oculta: no se muestra y la sync ignora sus tareas
+  keywords       String   @default("") // para reconocer el curso en Moodle / iCal (separadas por coma)
+  vaultModule    String? // nota de módulo en Obsidian a la que enlazan los apuntes ([[...]])
+  tasks          Task[]
+  notes          Note[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, code])
+  @@unique([userId, moodleCourseId])
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+  title        String
+  description  String?
+  type         String    @default("assign") // assign | quiz | exam | event
+  status       String    @default("PENDING") // PENDING | IN_PROGRESS | SUBMITTED
+  progress     Int       @default(0) // 0-90 %, solo con IN_PROGRESS
+  attachment   String? // ruta del documento en el PC
+  dueAt        DateTime?
+  url          String?
+  source       String    @default("MANUAL") // ICAL | MOODLE | MANUAL
+  icalUid      String?
+  moodleId     String? // "assign-123", "quiz-45"…
+  userEdited   Boolean   @default(false) // editada a mano: la sync no pisa título/fecha/asignatura
+  hidden       Boolean   @default(false) // borrada por el usuario: la sync no la vuelve a crear
+  manualStatus Boolean   @default(false)
+  completedAt  DateTime?
+  subject      Subject?  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  subjectId    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, icalUid])
+  @@unique([userId, moodleId])
+  @@index([userId, dueAt])
+  @@index([userId, status])
+}
+
+model Note {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  title      String   @default("")
+  content    String   @default("")
+  pinned     Boolean  @default(false)
+  vaultPath  String? // ruta relativa del .md en la bóveda
+  vaultMtime Float?
+  subject    Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  subjectId  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model SyncLog {
+  id         String    @id @default(cuid())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  source     String // ICAL | MOODLE
+  trigger    String    @default("manual") // manual | cron | startup
+  status     String    @default("RUNNING") // RUNNING | SUCCESS | ERROR
+  created    Int       @default(0)
+  updated    Int       @default(0)
+  message    String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([userId, source, startedAt])
+}

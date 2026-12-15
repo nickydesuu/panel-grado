@@ -1,0 +1,181 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import clsx from "clsx";
+import {
+  CalendarDays, CheckCircle2, ClipboardList, GraduationCap, LayoutDashboard, NotebookPen,
+  LogOut, RefreshCw, School, Settings, TriangleAlert, Rss,
+} from "lucide-react";
+import type { DashboardData, SyncLogDTO, TaskDTO } from "@/lib/types";
+import { timeAgo } from "@/lib/format";
+
+export type NavKey = "dashboard" | "calendario" | "apuntes" | "ajustes";
+
+const NAV: { key: NavKey; label: string; icon: typeof LayoutDashboard }[] = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { key: "calendario", label: "Calendario", icon: CalendarDays },
+  { key: "apuntes", label: "Apuntes", icon: NotebookPen },
+  { key: "ajustes", label: "Ajustes", icon: Settings },
+];
+
+export function Sidebar({
+  data,
+  tasks,
+  subjectCount,
+  active,
+  onNavigate,
+}: {
+  data: DashboardData;
+  tasks: TaskDTO[];
+  subjectCount: number;
+  active: NavKey;
+  onNavigate: (k: NavKey) => void;
+}) {
+  const router = useRouter();
+  const [syncing, setSyncing] = useState(false);
+  const [, startTransition] = useTransition();
+
+  async function syncNow() {
+    setSyncing(true);
+    try {
+      await fetch("/api/sync", { method: "POST" });
+    } finally {
+      setSyncing(false);
+      startTransition(() => router.refresh());
+    }
+  }
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    window.location.assign("/login"); // recarga completa: fuera el tema y el fondo de este usuario
+  }
+
+  const exams = tasks.filter((t) => t.type === "exam" && t.status !== "SUBMITTED").length;
+  const open = tasks.filter((t) => t.status !== "SUBMITTED").length;
+
+  return (
+    <aside className="glass flex w-[240px] shrink-0 flex-col">
+      {/* Perfil */}
+      <div className="flex flex-col items-center border-b border-white/5 px-5 pb-5 pt-6">
+        <div className="relative">
+          <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-accent/60 to-accent2/60 blur-md" />
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-slate-800 to-slate-950 text-2xl font-extralight text-white">
+            {data.user.displayName.charAt(0).toUpperCase()}
+          </div>
+        </div>
+        <p className="mt-3 max-w-full truncate text-[15px] font-normal text-white">{data.user.displayName}</p>
+        {data.user.course && <p className="max-w-full truncate text-[11px] tracking-wide text-slate-400">{data.user.course}</p>}
+        <div className="mt-4 grid w-full grid-cols-3 divide-x divide-white/5 text-center">
+          <Stat icon={ClipboardList} value={open} label="Abiertas" />
+          <Stat icon={School} value={subjectCount} label="Módulos" />
+          <Stat icon={GraduationCap} value={exams} label="Exámenes" />
+        </div>
+      </div>
+
+      {/* Navegación */}
+      <nav className="flex flex-col gap-0.5 p-3">
+        {NAV.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => onNavigate(key)}
+            className={clsx(
+              "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors",
+              active === key ? "bg-white/[0.07] text-white" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200",
+            )}
+          >
+            {active === key && <span className="absolute left-0 top-2 h-6 w-0.5 rounded-full bg-accent shadow-[0_0_8px] shadow-accent" />}
+            <Icon className="h-4 w-4" strokeWidth={1.5} />
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {/* Estado de sincronización */}
+      <div className={"mx-3 mb-3 mt-auto rounded-xl border border-white/5 bg-white/[0.03] p-3"}>
+        <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">Sincronización</p>
+        <p className="mb-2 text-[10.5px] leading-snug text-slate-500">
+          {data.config.autoSync ? (
+            <>
+              <span className="text-emerald-300/90">Automática {syncEveryLabel(data.config.syncEveryMin)}</span>
+              {data.config.createFrom && <> · nuevas desde el {new Date(data.config.createFrom).toLocaleDateString("es-ES")}</>}
+            </>
+          ) : (
+            "Solo manual (botón)"
+          )}
+        </p>
+        <SyncRow
+          icon={Rss}
+          label="Calendario"
+          log={data.lastSync.find((l) => l.source === "ICAL")}
+          configured={data.config.hasCalendar}
+          missing="Sin configurar (Ajustes)"
+          now={data.now}
+        />
+        <SyncRow
+          icon={School}
+          label="Moodle"
+          log={data.lastSync.find((l) => l.source === "MOODLE")}
+          configured={data.config.hasMoodleCreds}
+          missing="Sin configurar (Ajustes)"
+          now={data.now}
+        />
+        <button
+          onClick={syncNow}
+          disabled={syncing}
+          className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-accent/30 bg-accent/10 text-xs font-medium text-accent transition hover:bg-accent/20 disabled:opacity-60"
+        >
+          <RefreshCw className={clsx("h-3.5 w-3.5", syncing && "animate-spin")} />
+          {syncing ? "Sincronizando…" : "Sincronizar ahora"}
+        </button>
+        <button
+          onClick={logout}
+          className="mt-2 flex h-8 w-full items-center justify-center gap-2 rounded-lg text-[11.5px] text-slate-500 transition hover:bg-white/5 hover:text-slate-200"
+        >
+          <LogOut className="h-3.5 w-3.5" /> Cerrar sesión ({data.user.username})
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function syncEveryLabel(min: number): string {
+  if (min >= 1440) return "una vez al día";
+  if (min >= 60) return min === 60 ? "cada hora" : `cada ${min / 60} horas`;
+  return `cada ${min} min`;
+}
+
+function Stat({ icon: Icon, value, label }: { icon: typeof LayoutDashboard; value: number; label: string }) {
+  return (
+    <div className="flex flex-col items-center gap-0.5">
+      <Icon className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.5} />
+      <span className="text-lg font-light leading-tight text-white">{value}</span>
+      <span className="text-[10px] text-slate-500">{label}</span>
+    </div>
+  );
+}
+
+function SyncRow({
+  icon: Icon, label, log, configured, missing, now,
+}: {
+  icon: typeof LayoutDashboard; label: string; log?: SyncLogDTO; configured: boolean; missing: string; now: string;
+}) {
+  const ok = log?.status === "SUCCESS";
+  const err = log?.status === "ERROR";
+  return (
+    <div className="flex items-start gap-2 py-1.5" title={log?.message ?? undefined}>
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={1.5} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-slate-300">{label}</span>
+          {ok && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
+          {err && <TriangleAlert className="h-3.5 w-3.5 text-rose-400" />}
+          {!log && <span className="h-2 w-2 rounded-full bg-slate-600" />}
+        </div>
+        <p className={clsx("truncate text-[10.5px]", err ? "text-rose-300/80" : "text-slate-500")}>
+          {!configured ? missing : log ? (err ? log.message : `${timeAgo(log.finishedAt ?? log.startedAt, now)} · +${log.created} ~${log.updated}`) : "Nunca sincronizado"}
+        </p>
+      </div>
+    </div>
+  );
+}

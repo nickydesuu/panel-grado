@@ -1,0 +1,29 @@
+/**
+ * Next.js ejecuta register() una vez al arrancar el servidor (dentro de la app, al abrirla).
+ *  1) Crea o actualiza la base de datos (migraciones).
+ *  2) Programa la sincronización automática: cada 5 minutos se mira a qué usuarios les toca
+ *     según la frecuencia que eligió cada uno en Ajustes.
+ *  3) Sincroniza una vez al arrancar (por si el PC ha estado apagado).
+ *  4) Deja a Electron la función "sincronizar ahora" (menú de la bandeja).
+ */
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
+  const g = globalThis as unknown as { __panelScheduler?: boolean };
+  if (g.__panelScheduler) return; // evita duplicarlo con las recargas en desarrollo
+  g.__panelScheduler = true;
+
+  const { ensureDatabase } = await import("./lib/migrate");
+  const { syncDueUsers } = await import("./lib/sync");
+  const { setServerHooks } = await import("./lib/host");
+
+  await ensureDatabase();
+  setServerHooks({ syncAll: (trigger) => syncDueUsers(trigger) });
+
+  const tick = (trigger: "cron" | "startup") =>
+    syncDueUsers(trigger).catch((e) => console.error("[sync]", e));
+
+  setTimeout(() => tick("startup"), 30_000);
+  setInterval(() => tick("cron"), 5 * 60_000);
+  console.log("[sync] programador activo (cada usuario con su frecuencia)");
+}
