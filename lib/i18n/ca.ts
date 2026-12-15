@@ -127,6 +127,8 @@ export const CA: Record<string, string> = {
   "Añadir mis asignaturas": "Afegeix les meves assignatures",
   "Al día": "Al dia",
   "Sin tareas": "Sense tasques",
+  "{n} módulo": "{n} mòdul",
+  "{n} módulos": "{n} mòduls",
   "Módulos": "Mòduls",
 
   // --- Preferencias ---
@@ -349,6 +351,18 @@ export const CA: Record<string, string> = {
 
   // --- Apuntes ---
   "Todas": "Totes",
+  "Nueva nota de {code}": "Nova nota de {code}",
+  "Editar": "Edita",
+  "Documento": "Document",
+  "Restablecer": "Restableix",
+  "{n} vencida": "{n} vençuda",
+  "{n} vencidas": "{n} vençudes",
+  "Calendario correcto: {e} eventos de {c} cursos": "Calendari correcte: {e} esdeveniments de {c} cursos",
+  "Calendario correcto: {e} eventos": "Calendari correcte: {e} esdeveniments",
+  "{n} nota": "{n} nota",
+  "{n} notas": "{n} notes",
+  "{n} palabra": "{n} paraula",
+  "{n} palabras": "{n} paraules",
   "Nueva nota": "Nova nota",
   "Ninguna nota coincide": "Cap nota coincideix",
   "Aún no tienes apuntes. Crea el primero con «Nueva nota».": "Encara no tens apunts. Crea el primer amb «Nova nota».",

@@ -14,7 +14,7 @@ export function SubjectList({
 }) {
   return (
     <Panel icon={BookOpen} title={tr("Asignaturas")} className={className} highlight={highlight} bodyClassName="thin-scroll overflow-y-auto px-4 py-2"
-      right={<span className="text-[11px] text-slate-500">{subjects.length} módulos</span>}>
+      right={<span className="text-[11px] text-slate-500">{tr(subjects.length === 1 ? "{n} módulo" : "{n} módulos", { n: subjects.length })}</span>}>
       {subjects.length === 0 && (
         <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
           <p className="text-[12.5px] text-slate-400">

@@ -127,6 +127,8 @@ export const EN: Record<string, string> = {
   "Añadir mis asignaturas": "Add my subjects",
   "Al día": "Up to date",
   "Sin tareas": "No tasks",
+  "{n} módulo": "{n} subject",
+  "{n} módulos": "{n} subjects",
   "Módulos": "Subjects",
 
   // --- Preferencias ---
@@ -349,6 +351,18 @@ export const EN: Record<string, string> = {
 
   // --- Apuntes ---
   "Todas": "All",
+  "Nueva nota de {code}": "New note for {code}",
+  "Editar": "Edit",
+  "Documento": "Document",
+  "Restablecer": "Reset",
+  "{n} vencida": "{n} overdue",
+  "{n} vencidas": "{n} overdue",
+  "Calendario correcto: {e} eventos de {c} cursos": "Calendar OK: {e} events from {c} courses",
+  "Calendario correcto: {e} eventos": "Calendar OK: {e} events",
+  "{n} nota": "{n} note",
+  "{n} notas": "{n} notes",
+  "{n} palabra": "{n} word",
+  "{n} palabras": "{n} words",
   "Nueva nota": "New note",
   "Ninguna nota coincide": "No notes match",
   "Aún no tienes apuntes. Crea el primero con «Nueva nota».": "You have no notes yet. Create your first one with “New note”.",

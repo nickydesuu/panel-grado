@@ -66,7 +66,7 @@ function BackgroundPicker({ image, onChange }: { image: string | null; onChange:
         </button>
         {image && (
           <button onClick={remove} title={tr("Quitar imagen de fondo")} className="flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-xs text-slate-300 hover:text-rose-300">
-            <Trash2 className="h-3.5 w-3.5" /> Quitar
+            <Trash2 className="h-3.5 w-3.5" /> {tr("Quitar")}
           </button>
         )}
       </div>
@@ -109,7 +109,7 @@ export function ThemeSettings({
         <header className="flex items-center border-b border-white/5 px-5 py-3.5">
           <h3 className="text-sm font-medium text-white">{tr("Colores")}</h3>
           <button onClick={() => setTheme({ ...DEFAULT_THEME, ...keepImage(theme) })} title={tr("Restablecer colores (la imagen de fondo se mantiene)")} className="ml-auto flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-slate-400 hover:bg-white/5 hover:text-slate-200">
-            <RotateCcw className="h-3.5 w-3.5" /> Restablecer
+            <RotateCcw className="h-3.5 w-3.5" /> {tr("Restablecer")}
           </button>
           <button onClick={onClose} className="ml-1 rounded p-1 text-slate-500 hover:bg-white/5 hover:text-slate-200">
             <X className="h-4 w-4" />

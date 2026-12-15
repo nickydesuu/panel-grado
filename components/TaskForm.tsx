@@ -274,7 +274,7 @@ export function TaskForm({
                 disabled={!newType.trim() || typeBusy}
                 className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 text-sm text-accent transition hover:bg-accent/20 disabled:opacity-50"
               >
-                <Plus className="h-4 w-4" /> Añadir
+                <Plus className="h-4 w-4" /> {tr("Añadir")}
               </button>
             </div>
           )}

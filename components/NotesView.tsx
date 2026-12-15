@@ -148,14 +148,14 @@ export function NotesView({
         title={tr("Apuntes")}
         className="w-[340px] shrink-0"
         bodyClassName="flex flex-col"
-        right={<span className="text-[11px] text-slate-500">{notes.length} {notes.length === 1 ? "nota" : "notas"}</span>}
+        right={<span className="text-[11px] text-slate-500">{tr(notes.length === 1 ? "{n} nota" : "{n} notas", { n: notes.length })}</span>}
       >
         <div className="shrink-0 space-y-3 border-b border-white/5 p-3">
           <button
             onClick={createNote}
             className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 text-xs font-medium text-accent transition hover:bg-accent/20"
           >
-            <Plus className="h-3.5 w-3.5" /> Nueva nota{filter !== "all" && filter !== "none" && subjectById.get(filter) ? ` de ${subjectById.get(filter)!.code}` : ""}
+            <Plus className="h-3.5 w-3.5" /> {filter !== "all" && filter !== "none" && subjectById.get(filter) ? tr("Nueva nota de {code}", { code: subjectById.get(filter)!.code }) : tr("Nueva nota")}
           </button>
           <div className="flex flex-wrap gap-1.5">
             <FilterChip active={filter === "all"} onClick={() => setFilter("all")} label={tr("Todas")} />
@@ -212,7 +212,7 @@ export function NotesView({
             <NotebookPen className="h-8 w-8 text-slate-600" strokeWidth={1.25} />
             {notes.length ? tr("Elige una nota de la lista") : tr("Crea tu primera nota")}
             <button onClick={createNote} className="mt-1 flex h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-4 text-xs font-medium text-accent hover:bg-accent/20">
-              <Plus className="h-3.5 w-3.5" /> Nueva nota
+              <Plus className="h-3.5 w-3.5" /> {tr("Nueva nota")}
             </button>
           </div>
         ) : (
@@ -262,7 +262,7 @@ export function NotesView({
               />
               <div className="mt-2 flex shrink-0 justify-between gap-4 text-[10.5px] text-slate-600">
                 <span className="flex min-w-0 items-center gap-3">
-                  {words} {words === 1 ? "palabra" : "palabras"}
+                  {tr(words === 1 ? "{n} palabra" : "{n} palabras", { n: words })}
                   {vaultEnabled && <VaultBadge note={note} info={vault[note.id]} />}
                 </span>
                 <span>Creada el {fmt(note.createdAt, { day: "numeric", month: "long", year: "numeric" })} · Ctrl+S guarda al momento</span>

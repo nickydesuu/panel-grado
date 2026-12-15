@@ -161,11 +161,11 @@ export function BigCalendar({
                 </div>
                 <div className="mt-2 flex gap-1.5">
                   <button onClick={() => onEdit(t)} className="flex h-7 items-center gap-1.5 rounded-md border border-white/10 px-2 text-[11px] text-slate-300 hover:text-white">
-                    <Pencil className="h-3 w-3" /> Editar
+                    <Pencil className="h-3 w-3" /> {tr("Editar")}
                   </button>
                   {t.attachment && (
                     <button onClick={() => onOpenDoc(t.id)} className="flex h-7 items-center gap-1.5 rounded-md border border-sky-400/30 px-2 text-[11px] text-sky-300 hover:bg-sky-400/10">
-                      <FileText className="h-3 w-3" /> Documento
+                      <FileText className="h-3 w-3" /> {tr("Documento")}
                     </button>
                   )}
                   {t.url && (
@@ -180,7 +180,7 @@ export function BigCalendar({
           onClick={() => onNew(selected)}
           className="mt-4 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 text-xs font-medium text-accent hover:bg-accent/20"
         >
-          <Plus className="h-3.5 w-3.5" /> Nueva tarea este día
+          <Plus className="h-3.5 w-3.5" /> {tr("Nueva tarea este día")}
         </button>
       </Panel>
     </div>

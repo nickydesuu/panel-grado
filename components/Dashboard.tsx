@@ -246,7 +246,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
             progress={tasks.length ? kpi.open / tasks.length : 0}
             color={theme.kpiPending}
             label={tr("Tareas pendientes")}
-            sub={kpi.overdue ? <span className="text-rose-300">{kpi.overdue} vencida{kpi.overdue > 1 ? "s" : ""}</span> : "Todo al día"}
+            sub={kpi.overdue ? <span className="text-rose-300">{tr(kpi.overdue > 1 ? "{n} vencidas" : "{n} vencida", { n: kpi.overdue })}</span> : tr("Todo al día")}
           />
           <KpiRing
             value={String(kpi.doneMonth)}
@@ -269,7 +269,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
             progress={kpi.global}
             color={theme.kpiGlobal}
             label={tr("Progreso global del curso")}
-            sub={`${kpi.done} de ${tasks.length} tareas entregadas`}
+            sub={tr("{done} de {length} tareas entregadas", { done: kpi.done, length: tasks.length })}
           />
         </section>
 

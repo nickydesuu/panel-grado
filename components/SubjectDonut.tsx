@@ -41,7 +41,7 @@ export function SubjectDonut({ subjects, className, highlight }: { subjects: Sub
             {pct}
             <span className="text-base text-slate-400">%</span>
           </span>
-          <span className="text-[10px] uppercase tracking-[0.15em] text-slate-500">entregado</span>
+          <span className="text-[10px] uppercase tracking-[0.15em] text-slate-500">{tr("entregado")}</span>
         </div>
       </div>
       <ul className="thin-scroll grid max-h-full flex-1 grid-cols-1 gap-x-3 gap-y-1.5 overflow-y-auto pr-1 text-[11.5px]">

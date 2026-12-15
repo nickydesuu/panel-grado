@@ -60,7 +60,7 @@ export function TaskBoard({
             onClick={onAdd}
             className="flex h-7 items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-2.5 text-xs font-medium text-accent transition hover:bg-accent/20"
           >
-            <Plus className="h-3.5 w-3.5" /> Nueva tarea
+            <Plus className="h-3.5 w-3.5" /> {tr("Nueva tarea")}
           </button>
         </>
       }

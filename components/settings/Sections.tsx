@@ -85,7 +85,7 @@ export function CalendarSection({ settings, onSaved }: { settings: SettingsDTO; 
     if (url.trim()) {
       const t = await api<{ events: number; courses: string[] }>("/api/settings/test-calendar", "POST", { url });
       if (t.error) { setBusy(false); return setStatus({ ok: false, text: t.error }); }
-      setStatus({ ok: true, text: `Calendario correcto: ${t.events} eventos${t.courses.length ? ` de ${t.courses.length} cursos` : ""}` });
+      setStatus({ ok: true, text: t.courses.length ? tr("Calendario correcto: {e} eventos de {c} cursos", { e: t.events, c: t.courses.length }) : tr("Calendario correcto: {e} eventos", { e: t.events }) });
     }
     const s = await api<{ settings: SettingsDTO }>("/api/settings", "PATCH", { calendarUrl: url });
     setBusy(false);
@@ -474,7 +474,7 @@ export function UpdatesSection() {
           <Button kind="primary" busy={busy} onClick={() => act("install")}><Download className="h-4 w-4" /> {tr("Reiniciar y actualizar")}</Button>
         ) : (
           <Button busy={busy || st === "checking" || st === "available"} disabled={st === "unsupported"} onClick={() => act("check")}>
-            <RefreshCw className="h-4 w-4" /> Buscar actualizaciones
+            <RefreshCw className="h-4 w-4" /> {tr("Buscar actualizaciones")}
           </Button>
         )}
       </div>
