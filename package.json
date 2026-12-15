@@ -9,7 +9,7 @@
     "app:dev": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win nsis",
     "postinstall": "prisma generate",
-    "release": "npm run build && electron-builder --win nsis --publish always"
+    "release": "node scripts/release.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
