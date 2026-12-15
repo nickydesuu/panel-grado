@@ -246,7 +246,7 @@ export function SubjectsSection({ courses: initialCourses, onChanged, onPending 
 /* ============================== Preferencias ============================== */
 
 const INTERVAL_LABEL: Record<number, string> = {
-  0: "Solo cuando pulse «Sincronizar ahora»", 15: "Cada 15 minutos", 30: "Cada 30 minutos", 60: "Cada hora",
+  0: "Solo cuando pulse «Sincronizar ahora»", 5: "Cada 5 minutos", 15: "Cada 15 minutos", 30: "Cada 30 minutos", 60: "Cada hora",
   120: "Cada 2 horas", 240: "Cada 4 horas", 720: "Cada 12 horas", 1440: "Una vez al día",
 };
 

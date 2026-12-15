@@ -625,4 +625,5 @@ export const CA: Record<string, string> = {
   "Necesitas internet para cambiar la contraseña de una cuenta de la nube": "Necessites internet per canviar la contrasenya d'un compte del núvol",
   "Esta sesión es de otra cuenta": "Aquesta sessió és d'un altre compte",
   "Supabase pide confirmar el correo: desactiva «Confirm email» en Authentication → Providers → Email": "Supabase demana confirmar el correu: desactiva «Confirm email» a Authentication → Providers → Email",
+  "Cada 5 minutos": "Cada 5 minuts",
 };

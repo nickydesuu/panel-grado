@@ -67,7 +67,7 @@ model UserSettings {
   moodleUser    String?
   moodlePassEnc String? // contraseña de Moodle CIFRADA (ver lib/secret.ts)
   moodleMode    String    @default("auto") // auto | api | playwright
-  syncEveryMin  Int       @default(60) // 0 = solo manual
+  syncEveryMin  Int       @default(5) // minutos (0 = solo manual)
   createFrom    DateTime? // solo se crean entregas nuevas con fecha desde aquí
   vaultPath     String? // carpeta de la bóveda de Obsidian (opcional)
   theme         String? // tema visual (JSON)

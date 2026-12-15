@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Ese nombre de usuario ya existe" }, { status: 409 });
     }
     const user = await prisma.user.create({
-      data: { username, displayName, course, passwordHash: await hashPassword(password), settings: { create: { createFrom: todayStart(), language } } },
+      data: { username, displayName, course, passwordHash: await hashPassword(password), settings: { create: { createFrom: todayStart(), syncEveryMin: 5, language } } },
     });
     await startSession(user.id);
     return NextResponse.json({ ok: true });
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     const user = await prisma.user.create({
       data: {
         username, email, cloudId: session.user.id, displayName, course, passwordHash: await hashPassword(password),
-        settings: { create: { createFrom: todayStart(), language } },
+        settings: { create: { createFrom: todayStart(), syncEveryMin: 5, language } },
       },
     });
     deviceSet(user.id, { cloud: { cursors: {}, lastPushAt: 0 } });

@@ -625,4 +625,5 @@ export const EN: Record<string, string> = {
   "Necesitas internet para cambiar la contraseña de una cuenta de la nube": "You need internet to change the password of a cloud account",
   "Esta sesión es de otra cuenta": "This session belongs to another account",
   "Supabase pide confirmar el correo: desactiva «Confirm email» en Authentication → Providers → Email": "Supabase asks to confirm the email: turn off “Confirm email” in Authentication → Providers → Email",
+  "Cada 5 minutos": "Every 5 minutes",
 };

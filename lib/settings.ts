@@ -20,7 +20,7 @@ export function devicePrefs(userId: string, s: { moodlePassEnc: string | null; v
   return { moodlePassEnc: d.moodlePassEnc ?? patch.moodlePassEnc ?? null, vaultPath: d.vaultPath ?? patch.vaultPath ?? null };
 }
 
-export const SYNC_INTERVALS = [0, 15, 30, 60, 120, 240, 720, 1440]; // minutos (0 = solo manual)
+export const SYNC_INTERVALS = [0, 5, 15, 30, 60, 120, 240, 720, 1440]; // minutos (0 = solo manual)
 
 /** Medianoche de hoy en la hora local del PC (para "solo entregas desde hoy"). */
 export function todayStart(): Date {
@@ -32,7 +32,7 @@ export function todayStart(): Date {
 export async function getSettings(userId: string) {
   return (
     (await prisma.userSettings.findUnique({ where: { userId } })) ??
-    (await prisma.userSettings.create({ data: { userId, createFrom: todayStart() } }))
+    (await prisma.userSettings.create({ data: { userId, createFrom: todayStart(), syncEveryMin: 5 } }))
   );
 }
 
