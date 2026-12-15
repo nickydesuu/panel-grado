@@ -313,7 +313,11 @@ async function startServer() {
     DATABASE_URL: `file:${path.join(dataDir, "panel.db").replace(/\\/g, "/")}`,
     NEXT_TELEMETRY_DISABLED: "1",
   });
-  // Base de datos en la nube (opcional): el servidor usa Turso en lugar de panel.db
+  // Base de datos en la nube (opcional): el servidor usa Turso en lugar de panel.db.
+  // Primero se quitan las variables heredadas: al reiniciar (app.relaunch) el proceso nuevo
+  // hereda el entorno del anterior, y si se acaba de desactivar la nube seguiría usándola.
+  delete process.env.PANEL_DB_URL;
+  delete process.env.PANEL_DB_TOKEN;
   const cloud = readCloud();
   if (cloud) {
     process.env.PANEL_DB_URL = cloud.url;
