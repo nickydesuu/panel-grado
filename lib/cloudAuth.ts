@@ -91,8 +91,9 @@ export async function linkLocalUser(userId: string, email: string, password: str
   const taken = await prisma.user.findUnique({ where: { cloudId: session.user.id }, select: { id: true } });
   if (taken && taken.id !== userId) throw new CloudError("Esa cuenta de la nube ya está enlazada con otra cuenta de este PC");
   await prisma.user.update({ where: { id: userId }, data: { email: normEmail(email), cloudId: session.user.id, passwordHash: await hashPassword(password) } });
-  // Todo lo de este PC se sube (lastPushAt = 0) y se baja lo que ya hubiera en la nube
-  deviceSet(userId, { cloud: { cursors: {}, lastPushAt: 0 } });
+  // Todo lo de este PC se sube y se baja lo que ya hubiera en la nube. -1 (y no 0): las filas creadas
+  // antes de la versión 1.6.0 tienen updatedAt = 0 (la migración no sabía su fecha) y también deben subir.
+  deviceSet(userId, { cloud: { cursors: {}, lastPushAt: -1 } });
   saveSession(userId, session);
   await syncCloudUser(userId, { full: true });
 }
