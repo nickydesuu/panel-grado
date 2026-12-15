@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Palette, Search, Sparkles } from "lucide-react";
-import type { DashboardData, NoteDTO, SubjectDTO, TaskDTO, TaskStatus } from "@/lib/types";
+import type { DashboardData, NoteDTO, SubjectDTO, TaskDTO, TaskStatus, TaskTypeDTO } from "@/lib/types";
 import { daysBetween, dayKey, fmt } from "@/lib/format";
 import { Sidebar, type NavKey } from "./Sidebar";
 import { KpiRing } from "./KpiRing";
@@ -26,6 +26,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   const { toast } = useDialogs();
   const [allTasks, setTasks] = useState<TaskDTO[]>(data.tasks);
   const [allSubjects, setSubjects] = useState<SubjectDTO[]>(data.subjects);
+  const [taskTypes, setTaskTypes] = useState<TaskTypeDTO[]>(data.taskTypes);
   // Las notas solo se cargan al abrir el panel: así el refresco automático no pisa lo que estás escribiendo.
   const [notes, setNotes] = useState<NoteDTO[]>(data.notes);
   const [query, setQuery] = useState("");
@@ -57,6 +58,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   // Tras "Sincronizar ahora" (o el refresco automático) el servidor manda datos nuevos.
   useEffect(() => setTasks(data.tasks), [data.tasks]);
   useEffect(() => setSubjects(data.subjects), [data.subjects]);
+  useEffect(() => setTaskTypes(data.taskTypes), [data.taskTypes]);
 
   // Solo asignaturas activas; las tareas toman el color actual de su asignatura.
   const subjectById = useMemo(() => new Map(allSubjects.map((s) => [s.id, s])), [allSubjects]);
@@ -276,7 +278,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
             <WorkloadChart tasks={tasks} now={now} className="flex-[1.15]" />
             <SubjectDonut subjects={subjects} className="flex-1" />
           </div>
-          <TaskBoard tasks={tasks} now={now} query={query} onStatus={setStatus} onProgress={setProgress} onAdd={() => setForm({})} onEdit={(t) => setForm({ task: t })} onDelete={deleteTask} onOpenDoc={openDoc} />
+          <TaskBoard taskTypes={taskTypes} tasks={tasks} now={now} query={query} onStatus={setStatus} onProgress={setProgress} onAdd={() => setForm({})} onEdit={(t) => setForm({ task: t })} onDelete={deleteTask} onOpenDoc={openDoc} />
           <div className="flex min-h-0 flex-col gap-3">
             <MiniCalendar tasks={tasks} now={now} />
             <SubjectList subjects={subjects} tasks={tasks} now={now} className="flex-1" onAddSubjects={() => setView("ajustes")} />
@@ -290,6 +292,13 @@ export function Dashboard({ data }: { data: DashboardData }) {
         <TaskForm
           key={form.task?.id ?? `new-${form.day ?? ""}`}
           subjects={activeSubjects}
+          taskTypes={taskTypes}
+          onTaskTypes={(t) => {
+            // Si se borra un tipo, sus tareas pasan a "Evento" (igual que en el servidor)
+            const gone = taskTypes.filter((x) => !t.some((y) => y.id === x.id)).map((x) => `c:${x.id}`);
+            if (gone.length) setTasks((ts) => ts.map((x) => (gone.includes(x.type) ? { ...x, type: "event" } : x)));
+            setTaskTypes(t);
+          }}
           task={form.task}
           defaultDay={form.day}
           onClose={() => setForm(null)}

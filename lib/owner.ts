@@ -6,3 +6,9 @@ export async function ownsSubject(userId: string, subjectId: string | null | und
   if (!subjectId) return true;
   return Boolean(await prisma.subject.findFirst({ where: { id: subjectId, userId }, select: { id: true } }));
 }
+
+/** ¿El tipo de tarea es válido para este usuario? Los de serie siempre; los propios ("c:<id>") solo si son suyos. */
+export async function ownsTaskType(userId: string, type: unknown): Promise<boolean> {
+  if (typeof type !== "string" || !type.startsWith("c:")) return true;
+  return Boolean(await prisma.taskType.findFirst({ where: { id: type.slice(2), userId }, select: { id: true } }));
+}

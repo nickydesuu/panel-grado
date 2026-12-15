@@ -24,6 +24,19 @@ model User {
   tasks        Task[]
   notes        Note[]
   syncLogs     SyncLog[]
+  taskTypes    TaskType[]
+}
+
+/// Tipos de tarea que crea cada usuario ("Prácticas"…). En Task.type van como "c:<id>".
+/// Los de serie (assign, exam, quiz, event) no están aquí y no se pueden borrar.
+model TaskType {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, name])
 }
 
 model Session {
@@ -81,7 +94,7 @@ model Task {
   userId       String
   title        String
   description  String?
-  type         String    @default("assign") // assign | quiz | exam | event
+  type         String    @default("assign") // assign | quiz | exam | event | c:<id de TaskType>
   status       String    @default("PENDING") // PENDING | IN_PROGRESS | SUBMITTED
   progress     Int       @default(0) // 0-90 %, solo con IN_PROGRESS
   attachment   String? // ruta del documento en el PC

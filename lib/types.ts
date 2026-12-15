@@ -105,8 +105,15 @@ export interface SyncLogDTO {
   startedAt: string;
 }
 
+/** Tipo de tarea creado por el usuario. */
+export interface TaskTypeDTO {
+  id: string;
+  name: string;
+}
+
 export interface DashboardData {
   now: string;
+  taskTypes: TaskTypeDTO[];
   user: UserDTO;
   subjects: SubjectDTO[];
   tasks: TaskDTO[];

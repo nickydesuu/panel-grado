@@ -2,8 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { CalendarOff, FileText, FolderOpen, Link2, X } from "lucide-react";
-import type { SubjectDTO, TaskDTO, TaskStatus } from "@/lib/types";
+import { CalendarOff, FileText, FolderOpen, Link2, Plus, Trash2, X } from "lucide-react";
+import type { SubjectDTO, TaskDTO, TaskStatus, TaskTypeDTO } from "@/lib/types";
+import { useDialogs } from "./Dialogs";
+
+/** Tipos de serie: siempre están y no se pueden borrar. */
+export const BUILTIN_TYPES = [
+  { value: "assign", label: "Tarea" },
+  { value: "exam", label: "Examen" },
+  { value: "quiz", label: "Cuestionario" },
+  { value: "event", label: "Evento" },
+];
+const NEW_TYPE = "__new";
+
+/** Nombre del tipo de una tarea (de serie o propio). */
+export function typeLabel(type: string, taskTypes: TaskTypeDTO[]): string {
+  if (type.startsWith("c:")) return taskTypes.find((t) => t.id === type.slice(2))?.name ?? "Otro";
+  return BUILTIN_TYPES.find((t) => t.value === type)?.label ?? "Tarea";
+}
 
 export interface TaskFormValues {
   title: string;
@@ -45,9 +61,12 @@ const field = "h-9 w-full rounded-lg border border-white/10 bg-white/[0.04] px-3
 
 /** Formulario para crear (sin `task`) o editar (con `task`) una tarea. */
 export function TaskForm({
-  subjects, task, defaultDay, onClose, onSubmit,
+  subjects, task, defaultDay, onClose, onSubmit, taskTypes, onTaskTypes,
 }: {
   subjects: SubjectDTO[];
+  /** Tipos propios del usuario ("Prácticas"…) y cómo avisar cuando se crean o borran. */
+  taskTypes: TaskTypeDTO[];
+  onTaskTypes: (t: TaskTypeDTO[]) => void;
   task?: TaskDTO;
   /** Día (AAAA-MM-DD) con el que empieza una tarea nueva; por defecto, mañana. */
   defaultDay?: string;
@@ -58,6 +77,43 @@ export function TaskForm({
   const [title, setTitle] = useState(task?.title ?? "");
   const [subjectId, setSubjectId] = useState<string>(task ? task.subject?.id ?? "" : subjects[0]?.id ?? "");
   const [type, setType] = useState(task?.type ?? "assign");
+  const [newType, setNewType] = useState("");
+  const [typeError, setTypeError] = useState("");
+  const [typeBusy, setTypeBusy] = useState(false);
+  const { confirm } = useDialogs();
+  const customSelected = type.startsWith("c:") ? taskTypes.find((t) => t.id === type.slice(2)) : undefined;
+
+  /** Crea el tipo escrito y lo deja elegido. Devuelve su valor ("c:<id>") o null si falla. */
+  async function addType(): Promise<string | null> {
+    if (!newType.trim()) return null;
+    setTypeBusy(true);
+    setTypeError("");
+    const res = await fetch("/api/task-types", { method: "POST", body: JSON.stringify({ name: newType }) }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    setTypeBusy(false);
+    if (!res?.ok) { setTypeError(json?.error ?? "No se pudo crear el tipo"); return null; }
+    const created = json.taskType as TaskTypeDTO;
+    if (!taskTypes.some((t) => t.id === created.id)) {
+      onTaskTypes([...taskTypes, created].sort((a, b) => a.name.localeCompare(b.name, "es")));
+    }
+    setType(`c:${created.id}`);
+    setNewType("");
+    return `c:${created.id}`;
+  }
+
+  async function removeType(t: TaskTypeDTO) {
+    const ok = await confirm({
+      title: `¿Borrar el tipo "${t.name}"?`,
+      message: "Las tareas que lo tengan no se borran: pasan a ser de tipo Evento.",
+      confirmLabel: "Borrar tipo",
+      danger: true,
+    });
+    if (!ok) return;
+    const res = await fetch(`/api/task-types/${t.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) return setTypeError("No se pudo borrar el tipo");
+    onTaskTypes(taskTypes.filter((x) => x.id !== t.id));
+    setType("event");
+  }
   // Casilla "Tiene fecha límite": al quitarla la tarea queda sin fecha. Se recuerda la fecha por si la vuelves a marcar.
   const [hasDue, setHasDue] = useState(task ? Boolean(task.dueAt) : true);
   const [due, setDue] = useState(task?.dueAt ? toLocalInput(new Date(task.dueAt)) : defaultDay ? `${defaultDay}T23:59` : tomorrowLocal());
@@ -102,6 +158,14 @@ export function TaskForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) return setError("Pon un título");
+    // "Otros…" con un nombre escrito pero sin pulsar Añadir: se crea al guardar.
+    let finalType = type;
+    if (type === NEW_TYPE) {
+      if (!newType.trim()) return setError("Escribe el nombre del tipo nuevo o elige otro tipo");
+      const created = await addType();
+      if (!created) return;
+      finalType = created;
+    }
     let dueAt: string | null = null;
     if (hasDue) {
       const d = due ? new Date(due) : null;
@@ -121,7 +185,7 @@ export function TaskForm({
     const err = await onSubmit({
       title: title.trim(),
       subjectId: subjectId || null,
-      type,
+      type: finalType,
       dueAt,
       status,
       progress: status === "IN_PROGRESS" ? progress : 0,
@@ -162,14 +226,53 @@ export function TaskForm({
               </select>
             </Label>
             <Label text="Tipo">
-              <select value={type} onChange={(e) => setType(e.target.value)} className={clsx(field, "[&>option]:bg-slate-900")}>
-                <option value="assign">Tarea</option>
-                <option value="exam">Examen</option>
-                <option value="quiz">Cuestionario</option>
-                <option value="event">Otro</option>
-              </select>
+              <div className="flex gap-1.5">
+                <select value={type} onChange={(e) => { setType(e.target.value); setTypeError(""); }} className={clsx(field, "[&>option]:bg-slate-900 [&>optgroup]:bg-slate-900")}>
+                  {BUILTIN_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  {taskTypes.length > 0 && (
+                    <optgroup label="Tus tipos">
+                      {taskTypes.map((t) => <option key={t.id} value={`c:${t.id}`}>{t.name}</option>)}
+                    </optgroup>
+                  )}
+                  {/* Un tipo propio que ya no existe (borrado en otra ventana) */}
+                  {type.startsWith("c:") && !customSelected && <option value={type}>Otro</option>}
+                  <option value={NEW_TYPE}>Otros… (escribir uno nuevo)</option>
+                </select>
+                {customSelected && (
+                  <button
+                    type="button"
+                    onClick={() => removeType(customSelected)}
+                    title={`Borrar el tipo "${customSelected.name}"`}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition hover:border-rose-400/40 hover:text-rose-300"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </Label>
           </div>
+          {type === NEW_TYPE && (
+            <div className="flex gap-2">
+              <input
+                autoFocus
+                value={newType}
+                maxLength={30}
+                onChange={(e) => setNewType(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addType(); } }}
+                placeholder="Nombre del tipo, p. ej. Prácticas"
+                className={field}
+              />
+              <button
+                type="button"
+                onClick={addType}
+                disabled={!newType.trim() || typeBusy}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 text-sm text-accent transition hover:bg-accent/20 disabled:opacity-50"
+              >
+                <Plus className="h-4 w-4" /> Añadir
+              </button>
+            </div>
+          )}
+          {typeError && <p className="-mt-2 text-[12px] text-rose-300">{typeError}</p>}
           <Section
             text="Fecha límite"
             right={

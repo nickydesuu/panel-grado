@@ -9,7 +9,7 @@ import { importVaultEdits } from "./vault";
 export async function getDashboardData(user: CurrentUser): Promise<DashboardData> {
   const userId = user.id;
   await importVaultEdits(userId); // trae lo que hayas editado en Obsidian
-  const [subjects, tasks, logs, notes, settings] = await Promise.all([
+  const [subjects, tasks, logs, notes, settings, taskTypes] = await Promise.all([
     prisma.subject.findMany({ where: { userId }, orderBy: [{ hoursPerWeek: "desc" }, { createdAt: "asc" }] }),
     prisma.task.findMany({
       where: { userId, hidden: false },
@@ -19,6 +19,7 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
     prisma.syncLog.findMany({ where: { userId }, orderBy: { startedAt: "desc" }, take: 20 }),
     prisma.note.findMany({ where: { userId }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] }),
     publicSettings(userId),
+    prisma.taskType.findMany({ where: { userId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
 
   const lastSync = ["ICAL", "MOODLE"]
@@ -37,6 +38,7 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
 
   return {
     now: new Date().toISOString(),
+    taskTypes,
     user: { id: user.id, username: user.username, displayName: user.displayName, course: user.course },
     subjects: subjects.map((s) => ({
       id: s.id,

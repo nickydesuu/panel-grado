@@ -1,6 +1,8 @@
 import { TASK_STATUS, type TaskStatus } from "./types";
 
 const TYPES = ["assign", "quiz", "exam", "event"];
+/** Tipo propio del usuario: "c:<id>" (se comprueba que sea suyo en la ruta, con ownsTaskType). */
+export const CUSTOM_TYPE = /^c:[a-z0-9]{10,40}$/i;
 
 export interface TaskInput {
   title?: string;
@@ -23,7 +25,7 @@ export function parseTaskInput(body: TaskInput): { error: string } | { data: Rec
     data.title = title;
   }
   if (body.subjectId !== undefined) data.subjectId = body.subjectId || null;
-  if (body.type !== undefined) data.type = TYPES.includes(body.type) ? body.type : "assign";
+  if (body.type !== undefined) data.type = TYPES.includes(body.type) || CUSTOM_TYPE.test(body.type) ? body.type : "assign";
   if (body.dueAt !== undefined) {
     const d = body.dueAt ? new Date(body.dueAt) : null;
     // Años absurdos (p. ej. 0001 al teclear a medias) se rechazan.

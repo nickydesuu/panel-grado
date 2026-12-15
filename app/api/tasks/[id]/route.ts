@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { rejectIfNotFromPanel } from "@/lib/local";
-import { ownsSubject } from "@/lib/owner";
+import { ownsSubject, ownsTaskType } from "@/lib/owner";
 import { parseTaskInput, type TaskInput } from "@/lib/taskInput";
 
 const notFound = () => NextResponse.json({ error: "La tarea no existe" }, { status: 404 });
@@ -18,6 +18,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if ("error" in parsed) return NextResponse.json(parsed, { status: 400 });
   if (!(await ownsSubject(user.id, parsed.data.subjectId as string | null))) {
     return NextResponse.json({ error: "Asignatura no válida" }, { status: 400 });
+  }
+  if (!(await ownsTaskType(user.id, parsed.data.type))) {
+    return NextResponse.json({ error: "Tipo de tarea no válido" }, { status: 400 });
   }
   const own = await prisma.task.findFirst({ where: { id, userId: user.id }, select: { id: true } });
   if (!own) return notFound();

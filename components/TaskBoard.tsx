@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import clsx from "clsx";
-import { Check, ExternalLink, FileText, GraduationCap, ListChecks, ListTodo, Pencil, Play, Plus, RotateCcw, CalendarClock, Trash2 } from "lucide-react";
-import type { TaskDTO, TaskStatus } from "@/lib/types";
-import { PROGRESS_STEPS, fileName } from "./TaskForm";
+import { Check, ExternalLink, FileText, GraduationCap, ListChecks, ListTodo, Pencil, Play, Plus, RotateCcw, CalendarClock, Tag, Trash2 } from "lucide-react";
+import type { TaskDTO, TaskStatus, TaskTypeDTO } from "@/lib/types";
+import { PROGRESS_STEPS, fileName, typeLabel } from "./TaskForm";
 import { fmt, relativeDue } from "@/lib/format";
 import { normalize } from "@/lib/subjects";
 import { Panel } from "./Panel";
@@ -17,12 +17,12 @@ const TABS: { key: TaskStatus; label: string }[] = [
 ];
 
 const TYPE_ICON = { exam: GraduationCap, quiz: ListChecks, assign: FileText, event: CalendarClock } as const;
-const TYPE_LABEL = { exam: "Examen", quiz: "Cuestionario", assign: "Tarea", event: "Evento" } as const;
 
 export function TaskBoard({
-  tasks, now, query, onStatus, onProgress, onAdd, onEdit, onDelete, onOpenDoc, highlight,
+  tasks, now, query, onStatus, onProgress, onAdd, onEdit, onDelete, onOpenDoc, highlight, taskTypes = [],
 }: {
   tasks: TaskDTO[]; now: string; query: string;
+  taskTypes?: TaskTypeDTO[];
   onStatus: (id: string, s: TaskStatus) => void;
   onProgress: (id: string, p: number) => void;
   onAdd: () => void;
@@ -93,14 +93,15 @@ export function TaskBoard({
           </li>
         )}
         {list.map((t) => {
-          const Icon = TYPE_ICON[t.type as keyof typeof TYPE_ICON] ?? FileText;
+          const custom = t.type.startsWith("c:");
+          const Icon = custom ? Tag : TYPE_ICON[t.type as keyof typeof TYPE_ICON] ?? FileText;
           const due = t.dueAt ? relativeDue(t.dueAt, now) : null;
           const color = t.subject?.color ?? "#64748b";
           const done = t.status === "SUBMITTED";
           return (
             <li key={t.id} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
               <span className="h-9 w-[3px] shrink-0 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}66` }} />
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/5 bg-white/[0.03]" title={TYPE_LABEL[t.type as keyof typeof TYPE_LABEL]}>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/5 bg-white/[0.03]" title={typeLabel(t.type, taskTypes)}>
                 <Icon className="h-4 w-4 text-slate-400" strokeWidth={1.5} />
               </div>
               <div className="min-w-0 flex-1">
@@ -110,6 +111,9 @@ export function TaskBoard({
                     <span className="rounded px-1.5 py-px font-medium" style={{ background: `${color}1f`, color }}>
                       {t.subject.code}
                     </span>
+                  )}
+                  {custom && (
+                    <span className="rounded border border-white/10 px-1.5 py-px text-slate-300">{typeLabel(t.type, taskTypes)}</span>
                   )}
                   {t.dueAt && (
                     <span className="text-slate-500">{fmt(t.dueAt, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
