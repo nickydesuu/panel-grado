@@ -12,6 +12,14 @@ import { dataDir } from "./paths";
 export interface DeviceSettings {
   moodlePassEnc?: string | null;
   vaultPath?: string | null;
+  /** Sincronización con la nube (Supabase) de esta cuenta en ESTE PC. */
+  cloud?: {
+    refreshTokenEnc?: string | null; // sesión de Supabase (cifrada con Windows)
+    cursors?: Record<string, string>; // por tabla: último "syncedAt" del servidor ya bajado
+    lastPushAt?: number | null; // ms: cambios locales posteriores aún no subidos
+    lastSyncAt?: string | null;
+    lastError?: string | null;
+  };
 }
 
 const file = () => path.join(dataDir(), "device.json");
@@ -30,6 +38,14 @@ export function deviceGet(userId: string): DeviceSettings {
 
 export function deviceSet(userId: string, patch: DeviceSettings) {
   const all = readAll();
-  all[userId] = { ...all[userId], ...patch };
+  const prev = all[userId] ?? {};
+  all[userId] = { ...prev, ...patch, ...(patch.cloud ? { cloud: { ...prev.cloud, ...patch.cloud } } : {}) };
+  writeFileSync(file(), JSON.stringify(all, null, 1), { mode: 0o600 });
+}
+
+/** Quita los ajustes de este PC de una cuenta (al borrarla o al cerrar la sesión de la nube). */
+export function deviceForget(userId: string) {
+  const all = readAll();
+  delete all[userId];
   writeFileSync(file(), JSON.stringify(all, null, 1), { mode: 0o600 });
 }

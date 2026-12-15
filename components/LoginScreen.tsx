@@ -3,15 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { LogIn, UserPlus } from "lucide-react";
+import { Cloud, LogIn, UserPlus } from "lucide-react";
 import { Button, Field, Status, api, fieldClass } from "./settings/ui";
 import { LanguagePicker } from "./LanguagePicker";
 import { Avatar } from "./Avatar";
+import { EmailLogin } from "./EmailLogin";
 import { t } from "@/lib/i18n";
 import { tr } from "@/lib/i18n";
 
 /** Pantalla de entrada: eliges tu usuario, pones tu contraseña y entras. */
-export function LoginScreen({ users }: { users: { username: string; displayName: string; avatar: string | null }[] }) {
+export function LoginScreen({ users, cloud }: { users: { username: string; displayName: string; avatar: string | null }[]; cloud: boolean }) {
+  const [withEmail, setWithEmail] = useState(false);
   const router = useRouter();
   const [username, setUsername] = useState(users.length === 1 ? users[0].username : "");
   const [password, setPassword] = useState("");
@@ -38,6 +40,7 @@ export function LoginScreen({ users }: { users: { username: string; displayName:
           <p className="text-sm text-slate-400">{t("¿Quién eres?")}</p>
         </div>
 
+        {withEmail ? <EmailLogin onCancel={() => setWithEmail(false)} /> : (<>
         <div className="mb-5 grid grid-cols-3 gap-2">
           {users.map((u) => (
             <button
@@ -70,11 +73,15 @@ export function LoginScreen({ users }: { users: { username: string; displayName:
           </div>
         )}
         <div className="mt-3"><Status ok={false} text={error} /></div>
+        </>)}
 
         <div className="mt-6 flex items-center justify-between border-t border-white/5 pt-4">
           <Button kind="ghost" onClick={() => router.push("/setup?nueva=1")} className="h-9 text-[13px]">
             <UserPlus className="h-4 w-4" /> {t("Crear otra cuenta en este PC")}
           </Button>
+          {cloud && !withEmail && (
+            <Button kind="ghost" onClick={() => setWithEmail(true)} className="h-9 text-[13px]"><Cloud className="h-4 w-4" /> {t("Entrar con otra cuenta")}</Button>
+          )}
           <LanguagePicker compact />
         </div>
       </form>

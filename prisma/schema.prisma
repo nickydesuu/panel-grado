@@ -3,8 +3,7 @@
 // SQLite no admite enums: los estados son String (valores en lib/types.ts).
 
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -17,8 +16,11 @@ model User {
   username     String        @unique // para iniciar sesión (minúsculas)
   displayName  String // "Ana"
   course       String        @default("") // "CFGS ASIX · 1r · S1SX"
-  passwordHash String // scrypt
+  passwordHash String // scrypt (también para entrar sin internet)
+  email        String?       @unique // cuenta en la nube (Supabase); null = cuenta solo de este PC
+  cloudId      String?       @unique // id del usuario en Supabase (auth.uid)
   createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @default(now()) @updatedAt
   settings     UserSettings?
   sessions     Session[]
   subjects     Subject[]
@@ -40,6 +42,7 @@ model TaskType {
   userId    String
   name      String
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@unique([userId, name])
 }
@@ -204,6 +207,7 @@ model Notification {
   url       String?
   read      Boolean  @default(false) // solo en el panel (no se toca en Moodle)
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@unique([userId, moodleId])
   @@index([userId, createdAt])
@@ -229,6 +233,7 @@ model ClassNote {
   text      String
   date      String? // AAAA-MM-DD (opcional)
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@index([userId, date])
 }

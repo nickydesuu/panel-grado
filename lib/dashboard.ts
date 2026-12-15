@@ -2,6 +2,8 @@ import "server-only";
 import type { CurrentUser } from "./auth";
 import { prisma } from "./db";
 import { avatarUrl } from "./avatar";
+import { cloudConfigured } from "./cloudConfig";
+import { cloudStatus } from "./cloudSync";
 import { cleanTimetable, type Timetable } from "./timetable";
 import { publicSettings } from "./settings";
 import type { DashboardData, TaskStatus } from "./types";
@@ -46,6 +48,7 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
 
   return {
     now: new Date().toISOString(),
+    cloud: cloudConfigured() ? await cloudStatus(userId) : null,
     taskTypes,
     timetable,
     classNotes: classNotes.map((n) => ({ id: n.id, text: n.text, date: n.date, createdAt: n.createdAt.toISOString() })),

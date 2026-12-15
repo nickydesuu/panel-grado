@@ -515,85 +515,62 @@ export function UpdatesSection() {
   );
 }
 
-/* ============================== Nube (varios dispositivos) ============================== */
+/* ============================== Cuenta en la nube (Supabase) ============================== */
 
-interface CloudInfo { available: boolean; enabled: boolean; url: string | null }
+interface CloudInfo { configured: boolean; linked: boolean; signedIn: boolean; email: string | null; lastSyncAt: string | null; lastError: string | null }
 
-/**
- * Usar la misma cuenta en varios PC: la base de datos pasa a la nube (Turso, gratis).
- * `newDevice` = desde el asistente de un PC recién instalado (no hay nada que subir).
- */
-export function CloudSection({ newDevice }: { newDevice?: boolean }) {
-  const { confirm } = useDialogs();
+/** Estado de la sincronización, y para cuentas solo de este PC: pasarlas a la nube. */
+export function CloudAccountSection() {
+  const router = useRouter();
   const [info, setInfo] = useState<CloudInfo | null>(null);
-  const [url, setUrl] = useState("");
-  const [token, setToken] = useState("");
-  const [found, setFound] = useState<number | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [status, setStatus] = useState<StatusState>(idle);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { void api<CloudInfo>("/api/cloud", "GET").then((r) => { if (!r.error) setInfo(r); }); }, []);
-  useEffect(() => setFound(null), [url, token]);
+  useEffect(() => { void api<CloudInfo>("/api/cloud-sync", "GET").then((r) => { if (!r.error) setInfo(r); }); }, []);
 
-  async function test() {
+  async function run(body: Record<string, unknown>, working: string) {
     setBusy(true);
-    setStatus({ ok: null, text: tr("Conectando con la nube…") });
-    const r = await api<{ users: number; ms: number }>("/api/cloud", "POST", { action: "test", url, token });
+    setStatus({ ok: null, text: working });
+    const r = await api<CloudInfo>("/api/cloud-sync", "POST", body);
     setBusy(false);
+    if ("linked" in r) setInfo(r as CloudInfo);
     if (r.error) return setStatus({ ok: false, text: r.error });
-    setFound(r.users);
-    setStatus({ ok: true, text: r.users ? tr("Conectado · la nube ya tiene {n} cuenta(s)", { n: r.users }) : tr("Conectado · la nube está vacía") });
+    setStatus({ ok: true, text: tr("Sincronizado") });
+    router.refresh();
   }
 
-  async function enable(upload: boolean) {
-    const ok = await confirm(upload
-      ? { title: tr("¿Subir tus datos a la nube?"), message: tr("Se copiarán las cuentas, tareas, apuntes, notas y ajustes de este PC a la nube y la app se reiniciará usándola. Los datos de este PC no se borran (quedan como copia)."), confirmLabel: tr("Subir y activar") }
-      : { title: tr("¿Usar los datos de la nube?"), message: newDevice ? tr("La app se reiniciará y podrás entrar con tu cuenta de siempre.") : tr("Este PC pasará a usar los datos de la nube y la app se reiniciará. Lo que hay ahora en este PC no se borra, pero dejarás de verlo mientras uses la nube."), confirmLabel: tr("Activar") });
-    if (!ok) return;
-    setBusy(true);
-    setStatus({ ok: null, text: upload ? tr("Subiendo tus datos… (puede tardar un poco)") : tr("Activando…") });
-    const r = await api<{ copied: Record<string, number> | null }>("/api/cloud", "POST", { action: "enable", url, token, upload });
-    if (r.error) { setBusy(false); return setStatus({ ok: false, text: r.error }); }
-    setStatus({ ok: null, text: tr("Listo. Reiniciando la app…") });
-  }
-
-  async function disable() {
-    const ok = await confirm({ title: tr("¿Dejar de usar la nube?"), message: tr("Este PC volverá a usar sus propios datos, que pueden estar desactualizados. Los de la nube no se borran."), confirmLabel: tr("Dejar de usarla"), danger: true });
-    if (!ok) return;
-    setBusy(true);
-    await api("/api/cloud", "POST", { action: "disable" });
-    setStatus({ ok: null, text: tr("Reiniciando la app…") });
-  }
-
+  if (!info?.configured) return null;
   return (
     <Card
-      title={tr("Sincronizar entre dispositivos")}
-      description={tr("Guarda tus datos en una base de datos en la nube (Turso, gratis) para entrar con la misma cuenta desde varios PC. La contraseña de Moodle y la carpeta de Obsidian se quedan en cada PC.")}
+      title={tr("Cuenta en la nube")}
+      description={tr("Tus datos se guardan en la nube y se sincronizan solos en todos los PC donde entres con tu correo (cuando hay internet). La contraseña de Moodle y la carpeta de Obsidian se quedan en cada PC.")}
     >
-      {!info ? null : !info.available ? (
-        <p className="text-[12px] text-slate-500">{tr("Solo disponible en la app instalada.")}</p>
-      ) : info.enabled ? (
+      {info.linked ? (
         <>
-          <p className="flex items-center gap-2 text-sm text-emerald-300"><Cloud className="h-4 w-4" /> {tr("Conectado a la nube: {url}", { url: (info.url ?? "").replace(/^.*:\/\//, "") })}</p>
-          <Button kind="ghost" busy={busy} onClick={disable}>{tr("Dejar de usar la nube…")}</Button>
+          <p className="flex items-center gap-2 text-sm text-slate-200"><Cloud className="h-4 w-4 text-accent" /> {info.email}</p>
+          <p className="text-[12px] text-slate-400">
+            {info.lastError ? <span className="text-amber-300">{tr(info.lastError)}</span>
+              : info.lastSyncAt ? tr("Última sincronización: {fecha}", { fecha: new Date(info.lastSyncAt).toLocaleString() })
+              : tr("Aún no se ha sincronizado")}
+          </p>
+          <Button busy={busy} onClick={() => run({ action: "sync" }, tr("Sincronizando…"))}><RefreshCw className="h-4 w-4" /> {tr("Sincronizar ahora")}</Button>
         </>
       ) : (
         <>
-          <ol className="list-decimal space-y-0.5 pl-5 text-[12px] text-slate-400">
-            <li>{tr("Crea una cuenta gratis en app.turso.tech y una base de datos.")}</li>
-            <li>{tr("Copia su dirección (libsql://…) y crea un token de lectura y escritura.")}</li>
-            <li>{tr("Pégalos aquí. En los demás PC, pon los mismos.")}</li>
-          </ol>
-          <Field label={tr("Dirección de la base de datos")}>
-            <input className={fieldClass} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="libsql://panel-grado-….turso.io" spellCheck={false} />
-          </Field>
-          <Field label={tr("Token de acceso")} hint={tr("Se guarda cifrado con tu cuenta de Windows, solo en este PC.")}>
-            <input className={fieldClass} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" spellCheck={false} />
-          </Field>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button busy={busy && found === null} onClick={test} disabled={!url || !token}>{tr("Probar conexión")}</Button>
-            {found === 0 && !newDevice && <Button kind="primary" busy={busy} onClick={() => enable(true)}><Cloud className="h-4 w-4" /> {tr("Subir mis datos y activar")}</Button>}
-            {found !== null && (found > 0 || newDevice) && <Button kind="primary" busy={busy} onClick={() => enable(false)}><Cloud className="h-4 w-4" /> {tr("Usar la nube")}</Button>}
+          <p className="text-[12.5px] text-slate-400">{tr("Esta cuenta solo está en este PC. Pásala a la nube para tenerla en todos tus PC:")}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={tr("Correo electrónico")}><input className={fieldClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
+            <Field label={tr("Contraseña")} hint={tr("Será la contraseña de tu cuenta (también para entrar en este PC).")}><input className={fieldClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" /></Field>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button kind="primary" busy={busy} disabled={!email || password.length < 6} onClick={() => run({ action: "link", email, password, create: true }, tr("Creando tu cuenta y subiendo tus datos…"))}>
+              <Cloud className="h-4 w-4" /> {tr("Crear cuenta y subir mis datos")}
+            </Button>
+            <Button kind="ghost" busy={busy} disabled={!email || !password} onClick={() => run({ action: "link", email, password, create: false }, tr("Conectando…"))}>
+              {tr("Ya tengo cuenta en la nube: unir")}
+            </Button>
           </div>
         </>
       )}

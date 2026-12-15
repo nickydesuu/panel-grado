@@ -12,9 +12,8 @@
     "release": "node scripts/release.cjs"
   },
   "dependencies": {
-    "@libsql/client": "^0.8.1",
-    "@prisma/adapter-libsql": "^6.19.3",
     "@prisma/client": "^6.19.3",
+    "@supabase/supabase-js": "^2.120.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
@@ -33,6 +32,7 @@
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-updater": "^6.8.11",
+    "pg": "^8.23.1",
     "playwright": "^1.66.0",
     "postcss": "^8.5.35",
     "prisma": "^6.19.3",

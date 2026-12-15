@@ -149,13 +149,6 @@ globalThis.__panelHost = {
     try { fs.writeFileSync(langFile(), l); } catch {}
     if (tray) tray.setContextMenu(trayMenu());
   },
-  /* Nube: dirección (sin token) o null · guardar / quitar · reiniciar para aplicarlo */
-  getCloud: () => { const c = readCloud(); return c ? { url: c.url } : null; },
-  setCloud(cfg) { writeCloud(cfg); },
-  restart() {
-    quitting = true;
-    setTimeout(() => { app.relaunch(); app.exit(0); }, 300);
-  },
   canUninstall: () => app.isPackaged && fs.existsSync(uninstallerPath()),
   /**
    * Abre el desinstalador de Windows y cierra la app (si no, sus archivos estarían en uso).
@@ -231,27 +224,6 @@ function friendlyUpdateError(e) {
   return msg.split("\n")[0].slice(0, 200);
 }
 
-/* ------------------------------ nube (Turso) ------------------------------ */
-
-const cloudFile = () => path.join(app.getPath("userData"), "cloud.json");
-
-/** { url, token } si este PC usa la base de datos de la nube. El token va cifrado con Windows. */
-function readCloud() {
-  try {
-    const c = JSON.parse(fs.readFileSync(cloudFile(), "utf8"));
-    const token = c.tokenEnc && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(c.tokenEnc, "base64")) : null;
-    return c.url && token ? { url: c.url, token } : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeCloud(cfg) {
-  if (!cfg) return fs.rmSync(cloudFile(), { force: true });
-  if (!safeStorage.isEncryptionAvailable()) throw new Error("El cifrado de Windows no está disponible");
-  fs.writeFileSync(cloudFile(), JSON.stringify({ url: cfg.url, tokenEnc: safeStorage.encryptString(cfg.token).toString("base64") }));
-}
-
 function uninstallerPath() {
   return path.join(path.dirname(process.execPath), `Uninstall ${app.getName()}.exe`);
 }
@@ -313,17 +285,6 @@ async function startServer() {
     DATABASE_URL: `file:${path.join(dataDir, "panel.db").replace(/\\/g, "/")}`,
     NEXT_TELEMETRY_DISABLED: "1",
   });
-  // Base de datos en la nube (opcional): el servidor usa Turso en lugar de panel.db.
-  // Primero se quitan las variables heredadas: al reiniciar (app.relaunch) el proceso nuevo
-  // hereda el entorno del anterior, y si se acaba de desactivar la nube seguiría usándola.
-  delete process.env.PANEL_DB_URL;
-  delete process.env.PANEL_DB_TOKEN;
-  const cloud = readCloud();
-  if (cloud) {
-    process.env.PANEL_DB_URL = cloud.url;
-    process.env.PANEL_DB_TOKEN = cloud.token;
-    console.log(`[main] base de datos en la nube: ${cloud.url.replace(/^.*:\/\//, "")}`);
-  }
   console.log(`[main] arrancando servidor en el puerto ${port} · datos en ${dataDir}`);
   require(path.join(serverDir, "server.js")); // el servidor de Next corre dentro de este proceso
   baseUrl = `http://127.0.0.1:${port}`;

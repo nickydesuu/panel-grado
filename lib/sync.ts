@@ -462,6 +462,9 @@ export async function syncDueUsers(trigger: "cron" | "startup" | "manual") {
       if (last && Date.now() - last.startedAt.getTime() < s.syncEveryMin * 60_000 - 30_000) continue;
     }
     try {
+      // Antes de mirar Moodle, se baja lo de la nube (otro PC pudo traer ya las mismas tareas)
+      const { syncCloudUser } = await import("./cloudSync");
+      await syncCloudUser(s.userId, { full: true }).catch(() => undefined);
       await runSync(s.userId, trigger);
     } catch (e) {
       console.error("[sync]", s.userId, e);

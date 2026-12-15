@@ -19,11 +19,6 @@ export interface PanelHost {
   checkForUpdates(): string;
   /** Cierra la app, instala la versión descargada y la vuelve a abrir. */
   installUpdate(): string;
-  /** Base de datos en la nube de este PC: su dirección (el token nunca sale de Electron) o null. */
-  getCloud?(): { url: string } | null;
-  setCloud?(cfg: { url: string; token: string } | null): void;
-  /** Cierra y vuelve a abrir la app (para cambiar de base de datos). */
-  restart?(): void;
   canUninstall(): boolean;
   /** Idioma de la bandeja y de los avisos de la app (es | ca | en). */
   setLanguage?(lang: string): void;

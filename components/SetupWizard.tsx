@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { Check, Cloud } from "lucide-react";
 import type { MoodleCourse, SettingsDTO, UserDTO } from "@/lib/types";
-import { CalendarSection, CloudSection, MoodleSection, PreferencesSection, SubjectsSection } from "./settings/Sections";
+import { CalendarSection, MoodleSection, PreferencesSection, SubjectsSection } from "./settings/Sections";
 import { Button, Card, Field, Status, api, fieldClass } from "./settings/ui";
 import { LanguagePicker } from "./LanguagePicker";
+import { EmailLogin } from "./EmailLogin";
 import { t } from "@/lib/i18n";
 import { tr } from "@/lib/i18n";
 
@@ -17,7 +18,7 @@ const STEPS = ["Tu cuenta", "Moodle", "Calendario", "Asignaturas", "Preferencias
  * Asistente de la primera vez: crea tu cuenta y conecta tus cosas.
  * Todo (salvo la cuenta) se puede saltar y cambiar después en Ajustes.
  */
-export function SetupWizard({ user, settings: initial, firstUser }: { user: UserDTO | null; settings: SettingsDTO | null; firstUser: boolean }) {
+export function SetupWizard({ user, settings: initial, firstUser, cloud }: { user: UserDTO | null; settings: SettingsDTO | null; firstUser: boolean; cloud: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState(user ? 1 : 0);
   const [settings, setSettings] = useState<SettingsDTO | null>(initial);
@@ -25,7 +26,6 @@ export function SetupWizard({ user, settings: initial, firstUser }: { user: User
   const [finishing, setFinishing] = useState(false);
   const [pending, setPending] = useState<MoodleCourse[]>([]);
   const [advancing, setAdvancing] = useState(false);
-  const [showCloud, setShowCloud] = useState(false);
 
   // Tras crear la cuenta el servidor vuelve a cargar la página con los ajustes
   useEffect(() => { if (initial) setSettings(initial); }, [initial]);
@@ -77,14 +77,7 @@ export function SetupWizard({ user, settings: initial, firstUser }: { user: User
 
         {/* Contenido */}
         <div className="min-w-0 flex-1 space-y-4">
-          {step === 0 && <AccountCreate firstUser={firstUser} onDone={() => { router.refresh(); setStep(1); }} />}
-          {step === 0 && firstUser && (
-            showCloud ? <CloudSection newDevice /> : (
-              <button onClick={() => setShowCloud(true)} className="flex items-center gap-2 px-1 text-[13px] text-slate-400 transition hover:text-accent">
-                <Cloud className="h-4 w-4" /> {t("¿Ya usas Panel Grado en otro PC con la nube? Conecta este PC a tu nube")}
-              </button>
-            )
-          )}
+          {step === 0 && <AccountCreate firstUser={firstUser} cloud={cloud} onDone={() => { router.refresh(); setStep(1); }} />}
           {step === 1 && settings && <MoodleSection settings={settings} onSaved={setSettings} onCourses={setCourses} />}
           {step === 2 && settings && <CalendarSection settings={settings} onSaved={setSettings} />}
           {step === 3 && settings && <SubjectsSection courses={courses} onPending={setPending} />}
@@ -110,10 +103,13 @@ export function SetupWizard({ user, settings: initial, firstUser }: { user: User
   );
 }
 
-function AccountCreate({ firstUser, onDone }: { firstUser: boolean; onDone: () => void }) {
+function AccountCreate({ firstUser, onDone, cloud }: { firstUser: boolean; onDone: () => void; cloud: boolean }) {
   const router = useRouter();
+  const [mode, setMode] = useState<"create" | "login">("create");
   const [displayName, setDisplayName] = useState("");
   const [course, setCourse] = useState("");
+  const [email, setEmail] = useState("");
+  const [localOnly, setLocalOnly] = useState(!cloud);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -124,30 +120,55 @@ function AccountCreate({ firstUser, onDone }: { firstUser: boolean; onDone: () =
     if (password !== repeat) return setError(t("Las contraseñas no coinciden"));
     setBusy(true);
     setError("");
-    const r = await api("/api/auth/register", "POST", { displayName, course, username: username.toLowerCase(), password });
+    const r = await api("/api/auth/register", "POST", localOnly
+      ? { displayName, course, username: username.toLowerCase(), password, localOnly: true }
+      : { displayName, course, email, password });
     setBusy(false);
     if (r.error) return setError(r.error);
     onDone();
   }
 
+  if (mode === "login") {
+    return (
+      <Card title={t("Entrar con tu cuenta")} description={t("¿Ya usas Panel Grado en otro PC? Entra con tu correo y tu contraseña.")}>
+        <EmailLogin onCancel={() => setMode("create")} />
+      </Card>
+    );
+  }
+
   return (
     <Card
       title={firstUser ? t("Crea tu cuenta") : t("Crear otra cuenta")}
-      description={t("Cada persona que use el panel en este PC tiene su cuenta, con sus propias tareas, apuntes y conexiones. La contraseña es solo para entrar al panel (no es la de Moodle).")}
+      description={localOnly
+        ? t("Cuenta solo para este PC. Más adelante puedes pasarla a la nube desde Ajustes.")
+        : t("Con tu correo, tus tareas, apuntes y notas se guardan en la nube y se sincronizan solos en todos tus PC. La contraseña es la del panel (no la de Moodle).")}
     >
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("Tu nombre")}><input autoFocus className={fieldClass} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t("Tu nombre")} /></Field>
         <Field label={t("Curso (opcional)")}><input className={fieldClass} value={course} onChange={(e) => setCourse(e.target.value)} placeholder={tr("CFGS ASIX · 1r")} /></Field>
       </div>
-      <Field label={t("Usuario")} hint={t("Para entrar al panel: 3-32 letras o números, sin espacios.")}>
-        <input className={fieldClass} value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} autoComplete="username" spellCheck={false} />
-      </Field>
+      {localOnly ? (
+        <Field label={t("Usuario")} hint={t("Para entrar al panel: 3-32 letras o números, sin espacios.")}>
+          <input className={fieldClass} value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))} autoComplete="username" spellCheck={false} />
+        </Field>
+      ) : (
+        <Field label={t("Correo electrónico")}>
+          <input className={fieldClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" spellCheck={false} />
+        </Field>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("Contraseña")}><input className={fieldClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" /></Field>
         <Field label={t("Repite la contraseña")}><input className={fieldClass} type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} autoComplete="new-password" /></Field>
       </div>
-      <div className="flex items-center gap-3">
-        <Button kind="primary" busy={busy} onClick={create} disabled={!displayName || !username || !password}>{t("Crear cuenta")}</Button>
+      {cloud && (
+        <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-slate-400">
+          <input type="checkbox" checked={localOnly} onChange={(e) => setLocalOnly(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+          {t("Crear solo en este PC (sin internet, sin sincronizar)")}
+        </label>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button kind="primary" busy={busy} onClick={create} disabled={!displayName || !password || (localOnly ? !username : !email)}>{t("Crear cuenta")}</Button>
+        {cloud && <Button kind="ghost" onClick={() => setMode("login")}><Cloud className="h-4 w-4" /> {t("Ya tengo cuenta: entrar")}</Button>}
         {!firstUser && <Button kind="ghost" onClick={() => router.push("/login")}>{t("Volver")}</Button>}
       </div>
       <Status ok={false} text={error} />

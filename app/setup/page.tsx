@@ -3,6 +3,7 @@ import { SetupWizard } from "@/components/SetupWizard";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { publicSettings } from "@/lib/settings";
+import { cloudConfigured } from "@/lib/cloudConfig";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       user={user ? { id: user.id, username: user.username, displayName: user.displayName, course: user.course } : null}
       settings={settings}
       firstUser={!hasUsers}
+      cloud={cloudConfigured()}
     />
   );
 }

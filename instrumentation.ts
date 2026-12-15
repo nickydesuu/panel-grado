@@ -24,6 +24,11 @@ export async function register() {
   const tick = (trigger: "cron" | "startup") =>
     syncDueUsers(trigger).catch((e) => console.error("[sync]", e));
 
+  // Sincronización con la nube (cuentas enlazadas): sube cambios en cuanto los hay y baja cada 2 min
+  const { syncAllCloudUsers } = await import("./lib/cloudSync");
+  setTimeout(() => void syncAllCloudUsers(true), 5_000);
+  setInterval(() => void syncAllCloudUsers(false), 30_000);
+
   setTimeout(() => tick("startup"), 30_000);
   setInterval(() => tick("cron"), 5 * 60_000);
   console.log("[sync] programador activo (cada usuario con su frecuencia)");

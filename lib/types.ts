@@ -154,6 +154,7 @@ export interface ClassNoteDTO {
 
 export interface DashboardData {
   now: string;
+  cloud: { linked: boolean; signedIn: boolean; lastSyncAt: string | null; lastError: string | null } | null;
   timetable: import("./timetable").Timetable | null;
   classNotes: ClassNoteDTO[];
   grades: GradeDTO[];

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { hashPassword, requireUser, validatePassword, verifyPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { rejectIfNotFromPanel } from "@/lib/local";
+import { CloudError, cloudChangePassword } from "@/lib/cloudAuth";
 
 /** Cambiar nombre, curso o contraseña de la cuenta con sesión. */
 export async function PATCH(req: Request) {
@@ -23,6 +24,15 @@ export async function PATCH(req: Request) {
     }
     const err = validatePassword(body.newPassword);
     if (err) return NextResponse.json({ error: err }, { status: 400 });
+    // Cuenta de la nube: la contraseña cambia también allí (para entrar desde los demás PC)
+    if (user.cloudId) {
+      try {
+        await cloudChangePassword(user.id, body.newPassword);
+      } catch (e) {
+        if (e instanceof CloudError) return NextResponse.json({ error: e.message }, { status: e.status });
+        throw e;
+      }
+    }
     data.passwordHash = await hashPassword(body.newPassword);
   }
   await prisma.user.update({ where: { id: user.id }, data });

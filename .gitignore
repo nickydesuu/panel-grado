@@ -18,3 +18,4 @@ electron-build/
 CLAUDE.md
 .claude/
 .turso.env
+.supabase.env

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
-  Award, Bell, CalendarDays, Clock3, CheckCircle2, ClipboardList, GraduationCap, LayoutDashboard, NotebookPen,
+  Award, Bell, CalendarDays, Clock3, Cloud, CheckCircle2, ClipboardList, GraduationCap, LayoutDashboard, NotebookPen,
   LogOut, RefreshCw, School, Settings, TriangleAlert, Rss,
 } from "lucide-react";
 import type { DashboardData, SyncLogDTO, TaskDTO } from "@/lib/types";
@@ -129,6 +129,21 @@ export function Sidebar({
           missing={tr("Sin configurar (Ajustes)")}
           now={data.now}
         />
+        {data.cloud && (
+          <div className="mt-2 flex items-center gap-2.5" title={data.cloud.lastError ?? undefined}>
+            <Cloud className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+            <div className="min-w-0 flex-1">
+              <span className="text-xs text-slate-300">{tr("Nube")}</span>
+              <p className={clsx("truncate text-[10.5px]", data.cloud.lastError ? "text-amber-300/80" : "text-slate-500")}>
+                {!data.cloud.linked ? tr("Solo en este PC (Ajustes)")
+                  : data.cloud.lastError ? tr(data.cloud.lastError)
+                  : data.cloud.lastSyncAt ? tr("Sincronizada {cuando}", { cuando: timeAgo(data.cloud.lastSyncAt, data.now) })
+                  : tr("Pendiente")}
+              </p>
+            </div>
+            <CheckCircle2 className={clsx("h-3.5 w-3.5 shrink-0", data.cloud.linked && !data.cloud.lastError ? "text-emerald-400/80" : "text-slate-600")} />
+          </div>
+        )}
         <button
           onClick={syncNow}
           disabled={syncing}

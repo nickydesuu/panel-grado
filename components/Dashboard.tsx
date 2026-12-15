@@ -52,7 +52,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
       last = Date.now();
       router.refresh();
     };
-    const timer = setInterval(() => { last = 0; refresh(); }, 5 * 60_000);
+    const timer = setInterval(() => { last = 0; refresh(); }, 2 * 60_000); // cada 2 min (también trae lo sincronizado desde otros PC)
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
