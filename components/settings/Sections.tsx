@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { Download, Eye, EyeOff, FolderOpen, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Image as ImageIcon, Download, Eye, EyeOff, FolderOpen, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import type { MoodleCourse, SettingsDTO, SubjectDTO, UserDTO } from "@/lib/types";
 import { Button, Card, Field, Status, api, fieldClass } from "./ui";
 import { useDialogs } from "../Dialogs";
+import { Avatar } from "../Avatar";
 import { tr } from "@/lib/i18n";
 
 type Saved = (s: SettingsDTO) => void;
@@ -320,6 +322,27 @@ export function AccountSection({ user }: { user: UserDTO }) {
   const [next, setNext] = useState("");
   const [status, setStatus] = useState<StatusState>(idle);
   const [busy, setBusy] = useState(false);
+  const [avatar, setAvatar] = useState(user.avatar ?? null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+
+  async function uploadPhoto(file: File) {
+    setPhotoBusy(true);
+    const res = await fetch("/api/avatar", { method: "POST", headers: { "Content-Type": file.type }, body: file }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    setPhotoBusy(false);
+    if (!res?.ok) return setStatus({ ok: false, text: json?.error ? tr(json.error) : tr("No se pudo subir la foto") });
+    setAvatar(`/api/avatar?u=${encodeURIComponent(user.username)}&v=${Date.now()}`);
+    setStatus({ ok: true, text: tr("Foto de perfil actualizada") });
+    router.refresh(); // la barra lateral también la muestra
+  }
+
+  async function removePhoto() {
+    await api("/api/avatar", "DELETE");
+    setAvatar(null);
+    router.refresh();
+  }
 
   async function save() {
     setBusy(true);
@@ -332,6 +355,15 @@ export function AccountSection({ user }: { user: UserDTO }) {
 
   return (
     <Card title={tr("Tu cuenta")} description={tr("Usuario: {username}", { username: user.username })}>
+      <div className="flex items-center gap-4">
+        <Avatar name={name || user.displayName} src={avatar} className="h-16 w-16 shrink-0 text-2xl" />
+        <div className="flex flex-wrap gap-2">
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="hidden"
+            onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void uploadPhoto(file); }} />
+          <Button busy={photoBusy} onClick={() => fileRef.current?.click()}><ImageIcon className="h-4 w-4" /> {avatar ? tr("Cambiar foto…") : tr("Poner foto de perfil…")}</Button>
+          {avatar && <Button kind="ghost" onClick={removePhoto}><Trash2 className="h-4 w-4" /> {tr("Quitar foto")}</Button>}
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label={tr("Nombre")}><input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label={tr("Curso (opcional)")}><input className={fieldClass} value={course} onChange={(e) => setCourse(e.target.value)} placeholder={tr("CFGS ASIX · 1r")} /></Field>

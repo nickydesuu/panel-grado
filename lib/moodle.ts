@@ -68,7 +68,8 @@ async function ws<T>(cfg: MoodleConfig, token: string, fn: string, params: Param
   });
   const json = await res.json();
   if (json && typeof json === "object" && "exception" in json) {
-    throw new Error(`${fn}: ${(json as { message?: string }).message ?? "error"}`);
+    const j = json as { message?: string; errorcode?: string };
+    throw new Error(`${fn}: ${j.message ?? "error"}${j.errorcode ? ` [${j.errorcode}]` : ""}`);
   }
   return json as T;
 }
@@ -288,4 +289,77 @@ export async function fetchMoodleTasks(
       throw new Error(`${(apiError as Error).message} · Playwright: ${(pwError as Error).message}`);
     }
   }
+}
+
+/* ---------------------------- notas ---------------------------- */
+
+/** Una actividad del informe de calificaciones del alumno (gradereport_user_get_grade_items). */
+export interface MoodleGradeItem {
+  id: number;
+  itemname: string;
+  itemtype: string; // "mod" para actividades; "course"/"category" son totales
+  itemmodule?: string | null;
+  iteminstance?: number;
+  cmid?: number;
+  graderaw?: number | null;
+  gradeformatted?: string;
+  grademin?: number;
+  grademax?: number;
+  gradedatesubmitted?: number | null;
+  gradedategraded?: number | null;
+  gradeishidden?: boolean;
+  feedback?: string;
+}
+
+export interface CourseGrades {
+  courseId: number;
+  /** false = Moodle no deja ver las notas de este curso al alumno. */
+  visible: boolean;
+  items: MoodleGradeItem[];
+}
+
+/**
+ * Notas de cada curso por la API REST (solo funciona si el centro tiene la API activada).
+ * Devuelve todas las actividades del curso, con o sin nota (también las de cursos/meses anteriores).
+ */
+export async function fetchMoodleGrades(cfg: MoodleConfig, courseIds: number[]): Promise<CourseGrades[]> {
+  const token = await getToken(cfg);
+  const site = await ws<{ userid: number }>(cfg, token, "core_webservice_get_site_info");
+  const out: CourseGrades[] = [];
+  for (const courseId of courseIds) {
+    try {
+      const r = await ws<{ usergrades?: { gradeitems?: MoodleGradeItem[] }[] }>(
+        cfg, token, "gradereport_user_get_grade_items", { courseid: courseId, userid: site.userid },
+      );
+      out.push({ courseId, visible: true, items: (r.usergrades?.[0]?.gradeitems ?? []).filter((i) => i.itemtype === "mod") });
+    } catch (e) {
+      // nopermissiontoviewgrades u otro error de ese curso: se marca y se sigue con los demás
+      out.push({ courseId, visible: !/nopermission|permission|permiso|perm[ií]s/i.test((e as Error).message), items: [] });
+    }
+  }
+  return out;
+}
+
+
+/* ---------------------------- notificaciones ---------------------------- */
+
+export interface MoodleNotification {
+  id: number;
+  subject: string;
+  smallmessage?: string;
+  fullmessage?: string;
+  contexturl?: string | null;
+  timecreated: number;
+  component?: string;
+  eventtype?: string;
+}
+
+/** Últimas notificaciones de Moodle (las de la campana), por la API REST. */
+export async function fetchMoodleNotifications(cfg: MoodleConfig, limit = 50): Promise<MoodleNotification[]> {
+  const token = await getToken(cfg);
+  const site = await ws<{ userid: number }>(cfg, token, "core_webservice_get_site_info");
+  const r = await ws<{ notifications?: MoodleNotification[] }>(cfg, token, "message_popup_get_popup_notifications", {
+    useridto: site.userid, limit, offset: 0,
+  });
+  return r.notifications ?? [];
 }

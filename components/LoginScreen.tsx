@@ -6,11 +6,12 @@ import clsx from "clsx";
 import { LogIn, UserPlus } from "lucide-react";
 import { Button, Field, Status, api, fieldClass } from "./settings/ui";
 import { LanguagePicker } from "./LanguagePicker";
+import { Avatar } from "./Avatar";
 import { t } from "@/lib/i18n";
 import { tr } from "@/lib/i18n";
 
 /** Pantalla de entrada: eliges tu usuario, pones tu contraseña y entras. */
-export function LoginScreen({ users }: { users: { username: string; displayName: string }[] }) {
+export function LoginScreen({ users }: { users: { username: string; displayName: string; avatar: string | null }[] }) {
   const router = useRouter();
   const [username, setUsername] = useState(users.length === 1 ? users[0].username : "");
   const [password, setPassword] = useState("");
@@ -48,9 +49,7 @@ export function LoginScreen({ users }: { users: { username: string; displayName:
                 username === u.username ? "border-accent/50 bg-accent/10" : "border-white/10 hover:bg-white/[0.04]",
               )}
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-slate-700 to-slate-900 text-lg font-light text-white">
-                {u.displayName.charAt(0).toUpperCase()}
-              </span>
+              <Avatar name={u.displayName} src={u.avatar} className="h-10 w-10 text-lg" />
               <span className="w-full truncate text-[12px] text-slate-200">{u.displayName}</span>
             </button>
           ))}

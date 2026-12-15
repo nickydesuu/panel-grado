@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Palette, Search, Sparkles } from "lucide-react";
-import type { DashboardData, NoteDTO, SubjectDTO, TaskDTO, TaskStatus, TaskTypeDTO } from "@/lib/types";
+import type { DashboardData, NoteDTO, SubjectDTO, TaskDTO, TaskStatus, TaskTypeDTO, NotificationDTO } from "@/lib/types";
 import { daysBetween, dayKey, fmt } from "@/lib/format";
 import { Sidebar, type NavKey } from "./Sidebar";
 import { KpiRing } from "./KpiRing";
@@ -16,6 +16,8 @@ import { BigCalendar } from "./BigCalendar";
 import { NotesView } from "./NotesView";
 import { SettingsView } from "./SettingsView";
 import { TaskForm, type TaskFormValues } from "./TaskForm";
+import { GradesView } from "./GradesView";
+import { NotificationsView } from "./NotificationsView";
 import { ThemeSettings } from "./ThemeSettings";
 import { useTheme } from "./ThemeProvider";
 import { useDialogs } from "./Dialogs";
@@ -28,6 +30,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   const [allTasks, setTasks] = useState<TaskDTO[]>(data.tasks);
   const [allSubjects, setSubjects] = useState<SubjectDTO[]>(data.subjects);
   const [taskTypes, setTaskTypes] = useState<TaskTypeDTO[]>(data.taskTypes);
+  const [notifications, setNotifications] = useState<NotificationDTO[]>(data.notifications);
   // Las notas solo se cargan al abrir el panel: así el refresco automático no pisa lo que estás escribiendo.
   const [notes, setNotes] = useState<NoteDTO[]>(data.notes);
   const [query, setQuery] = useState("");
@@ -60,6 +63,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   useEffect(() => setTasks(data.tasks), [data.tasks]);
   useEffect(() => setSubjects(data.subjects), [data.subjects]);
   useEffect(() => setTaskTypes(data.taskTypes), [data.taskTypes]);
+  useEffect(() => setNotifications(data.notifications), [data.notifications]);
 
   // Solo asignaturas activas; las tareas toman el color actual de su asignatura.
   const subjectById = useMemo(() => new Map(allSubjects.map((s) => [s.id, s])), [allSubjects]);
@@ -78,7 +82,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
     const s = t.subjectId ? subjectById.get(t.subjectId) : undefined;
     return {
       id: t.id, title: t.title, type: t.type, status: t.status as TaskStatus, progress: t.progress,
-      attachment: t.attachment, dueAt: t.dueAt, url: t.url, source: t.source, completedAt: t.completedAt,
+      attachment: t.attachment, dueAt: t.dueAt, url: t.url, source: t.source, completedAt: t.completedAt, moodleId: t.moodleId,
       subject: s ? { id: s.id, code: s.code, color: s.color } : null,
     };
   }
@@ -181,15 +185,15 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
   return (
     <div className="flex h-[calc(100vh-var(--tb))] gap-3 overflow-hidden p-3 text-slate-200">
-      <Sidebar data={data} tasks={tasks} subjectCount={activeSubjects.length} active={view} onNavigate={setView} />
+      <Sidebar data={data} tasks={tasks} subjectCount={activeSubjects.length} active={view} onNavigate={setView} unread={notifications.filter((n) => !n.read).length} />
 
       <main className="flex min-w-0 flex-1 flex-col gap-3">
         {/* Cabecera */}
         <header className="glass flex h-16 shrink-0 items-center gap-6 px-6">
           <div className="min-w-0">
-            <h1 className="text-xl font-light tracking-wide text-white">{({ calendario: tr("Calendario"), apuntes: tr("Apuntes"), ajustes: tr("Ajustes"), dashboard: tr("Dashboard") } as const)[view]}</h1>
+            <h1 className="text-xl font-light tracking-wide text-white">{({ calendario: tr("Calendario"), apuntes: tr("Apuntes"), notas: tr("Notas"), avisos: tr("Notificaciones"), ajustes: tr("Ajustes"), dashboard: tr("Dashboard") } as const)[view]}</h1>
             <p className="text-xs text-slate-400">
-              {({ calendario: tr("Todas las entregas del mes"), apuntes: tr("Tus notas por asignatura"), ajustes: tr("Conexiones, asignaturas y preferencias"), dashboard: tr("Resumen del día") } as const)[view]}{isDemo && <span className="ml-2 rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-amber-300">{tr("datos demo")}</span>}
+              {({ calendario: tr("Todas las entregas del mes"), apuntes: tr("Tus apuntes por asignatura"), notas: tr("Entregas y calificaciones de Moodle"), avisos: tr("Avisos de Moodle y del panel"), ajustes: tr("Conexiones, asignaturas y preferencias"), dashboard: tr("Resumen del día") } as const)[view]}{isDemo && <span className="ml-2 rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-amber-300">{tr("datos demo")}</span>}
             </p>
           </div>
           <label className="relative ml-6 flex max-w-md flex-1 items-center">
@@ -223,7 +227,11 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </button>
         </header>
 
-        {view === "ajustes" ? (
+        {view === "notas" ? (
+          <GradesView grades={data.grades} subjects={activeSubjects} query={query} />
+        ) : view === "avisos" ? (
+          <NotificationsView items={notifications} setItems={setNotifications} now={now} query={query} />
+        ) : view === "ajustes" ? (
           <SettingsView user={data.user} settings={data.settings} />
         ) : view === "apuntes" ? (
           <NotesView notes={notes} setNotes={setNotes} subjects={activeSubjects} query={query} vaultEnabled={data.config.vault} />
@@ -279,7 +287,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
             <WorkloadChart tasks={tasks} now={now} className="flex-[1.15]" />
             <SubjectDonut subjects={subjects} className="flex-1" />
           </div>
-          <TaskBoard taskTypes={taskTypes} tasks={tasks} now={now} query={query} onStatus={setStatus} onProgress={setProgress} onAdd={() => setForm({})} onEdit={(t) => setForm({ task: t })} onDelete={deleteTask} onOpenDoc={openDoc} />
+          <TaskBoard grades={data.grades} taskTypes={taskTypes} tasks={tasks} now={now} query={query} onStatus={setStatus} onProgress={setProgress} onAdd={() => setForm({})} onEdit={(t) => setForm({ task: t })} onDelete={deleteTask} onOpenDoc={openDoc} />
           <div className="flex min-h-0 flex-col gap-3">
             <MiniCalendar tasks={tasks} now={now} />
             <SubjectList subjects={subjects} tasks={tasks} now={now} className="flex-1" onAddSubjects={() => setView("ajustes")} />

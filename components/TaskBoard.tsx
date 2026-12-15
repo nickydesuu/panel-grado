@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { Check, ExternalLink, FileText, GraduationCap, ListChecks, ListTodo, Pencil, Play, Plus, RotateCcw, CalendarClock, Tag, Trash2 } from "lucide-react";
-import type { TaskDTO, TaskStatus, TaskTypeDTO } from "@/lib/types";
+import type { GradeDTO, TaskDTO, TaskStatus, TaskTypeDTO } from "@/lib/types";
+import { GradeBadge } from "./GradesView";
 import { PROGRESS_STEPS, fileName, typeLabel } from "./TaskForm";
 import { fmt, relativeDue } from "@/lib/format";
 import { normalize } from "@/lib/subjects";
@@ -20,9 +21,10 @@ const TABS: { key: TaskStatus; label: string }[] = [
 const TYPE_ICON = { exam: GraduationCap, quiz: ListChecks, assign: FileText, event: CalendarClock } as const;
 
 export function TaskBoard({
-  tasks, now, query, onStatus, onProgress, onAdd, onEdit, onDelete, onOpenDoc, highlight, taskTypes = [],
+  tasks, now, query, onStatus, onProgress, onAdd, onEdit, onDelete, onOpenDoc, highlight, taskTypes = [], grades = [],
 }: {
   tasks: TaskDTO[]; now: string; query: string;
+  grades?: GradeDTO[];
   taskTypes?: TaskTypeDTO[];
   onStatus: (id: string, s: TaskStatus) => void;
   onProgress: (id: string, p: number) => void;
@@ -33,6 +35,7 @@ export function TaskBoard({
   highlight?: boolean;
 }) {
   const { confirm } = useDialogs();
+  const gradeByMoodleId = useMemo(() => new Map(grades.filter((g) => g.grade !== null).map((g) => [g.moodleId, g])), [grades]);
   const [tab, setTab] = useState<TaskStatus>("PENDING");
 
   const filtered = useMemo(() => {
@@ -113,6 +116,7 @@ export function TaskBoard({
                       {t.subject.code}
                     </span>
                   )}
+                  {t.moodleId && gradeByMoodleId.get(t.moodleId) && <GradeBadge g={gradeByMoodleId.get(t.moodleId)!} small />}
                   {custom && (
                     <span className="rounded border border-white/10 px-1.5 py-px text-slate-300">{typeLabel(t.type, taskTypes)}</span>
                   )}

@@ -4,19 +4,22 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
-  CalendarDays, CheckCircle2, ClipboardList, GraduationCap, LayoutDashboard, NotebookPen,
+  Award, Bell, CalendarDays, CheckCircle2, ClipboardList, GraduationCap, LayoutDashboard, NotebookPen,
   LogOut, RefreshCw, School, Settings, TriangleAlert, Rss,
 } from "lucide-react";
 import type { DashboardData, SyncLogDTO, TaskDTO } from "@/lib/types";
 import { timeAgo } from "@/lib/format";
 import { currentLocale, tr } from "@/lib/i18n";
+import { Avatar } from "./Avatar";
 
-export type NavKey = "dashboard" | "calendario" | "apuntes" | "ajustes";
+export type NavKey = "dashboard" | "calendario" | "apuntes" | "notas" | "avisos" | "ajustes";
 
 const NAV: { key: NavKey; label: string; icon: typeof LayoutDashboard }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { key: "calendario", label: "Calendario", icon: CalendarDays },
   { key: "apuntes", label: "Apuntes", icon: NotebookPen },
+  { key: "notas", label: "Notas", icon: Award },
+  { key: "avisos", label: "Notificaciones", icon: Bell },
   { key: "ajustes", label: "Ajustes", icon: Settings },
 ];
 
@@ -26,12 +29,14 @@ export function Sidebar({
   subjectCount,
   active,
   onNavigate,
+  unread = 0,
 }: {
   data: DashboardData;
   tasks: TaskDTO[];
   subjectCount: number;
   active: NavKey;
   onNavigate: (k: NavKey) => void;
+  unread?: number;
 }) {
   const router = useRouter();
   const [syncing, setSyncing] = useState(false);
@@ -61,9 +66,7 @@ export function Sidebar({
       <div className="flex flex-col items-center border-b border-white/5 px-5 pb-5 pt-6">
         <div className="relative">
           <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-accent/60 to-accent2/60 blur-md" />
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-slate-800 to-slate-950 text-2xl font-extralight text-white">
-            {data.user.displayName.charAt(0).toUpperCase()}
-          </div>
+          <Avatar name={data.user.displayName} src={data.user.avatar} className="relative h-16 w-16 text-2xl" />
         </div>
         <p className="mt-3 max-w-full truncate text-[15px] font-normal text-white">{data.user.displayName}</p>
         {data.user.course && <p className="max-w-full truncate text-[11px] tracking-wide text-slate-400">{data.user.course}</p>}
@@ -88,6 +91,9 @@ export function Sidebar({
             {active === key && <span className="absolute left-0 top-2 h-6 w-0.5 rounded-full bg-accent shadow-[0_0_8px] shadow-accent" />}
             <Icon className="h-4 w-4" strokeWidth={1.5} />
             {tr(label)}
+            {key === "avisos" && unread > 0 && (
+              <span className="ml-auto rounded-full bg-accent/20 px-1.5 py-px text-[10px] font-medium text-accent">{unread > 99 ? "99+" : unread}</span>
+            )}
           </button>
         ))}
       </nav>

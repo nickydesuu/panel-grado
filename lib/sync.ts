@@ -2,7 +2,8 @@ import type { Subject, Task } from "@prisma/client";
 import { prisma } from "./db";
 import { getHost } from "./host";
 import { fetchCalendarTasks } from "./ical";
-import { fetchMoodleTasks } from "./moodle";
+import { fetchMoodleGrades, fetchMoodleNotifications, fetchMoodleTasks, type MoodleConfig } from "./moodle";
+import { interpretGrade } from "./grades";
 import { getSettings, moodleConfigFor } from "./settings";
 import { isLang, translate } from "./i18n";
 import { decodeEntities, matchSubject, normalize } from "./subjects";
@@ -34,6 +35,7 @@ export interface SourceResult {
 interface Changes {
   newTitles: string[];
   submittedTitles: string[];
+  newGrades: string[]; // "Asignatura: Actividad — B"
 }
 
 const running = new Map<string, Promise<SourceResult[]>>();
@@ -49,22 +51,24 @@ export function runSync(userId: string, trigger: SyncTrigger = "manual", sources
 }
 
 async function doSync(userId: string, trigger: SyncTrigger, sources: SyncSource[]): Promise<SourceResult[]> {
-  const changes: Changes = { newTitles: [], submittedTitles: [] };
+  const changes: Changes = { newTitles: [], submittedTitles: [], newGrades: [] };
   const results: SourceResult[] = [];
   if (sources.includes("ICAL")) results.push(await syncSource(userId, "ICAL", trigger, () => syncCalendar(userId, changes)));
   if (sources.includes("MOODLE")) results.push(await syncSource(userId, "MOODLE", trigger, () => syncMoodle(userId, changes)));
+  await savePanelNotifications(userId, changes);
   notify(changes, trigger, (await getSettings(userId)).language);
   return results;
 }
 
 /** Notificación de Windows (solo en la app de escritorio y en las sincronizaciones automáticas o manuales). */
-function notify({ newTitles, submittedTitles }: Changes, trigger: SyncTrigger, language: string) {
+function notify({ newTitles, submittedTitles, newGrades }: Changes, trigger: SyncTrigger, language: string) {
   const host = getHost();
-  if (!host || trigger === "startup" && !newTitles.length && !submittedTitles.length) return;
+  if (!host || trigger === "startup" && !newTitles.length && !submittedTitles.length && !newGrades.length) return;
   const lang = isLang(language) ? language : "es";
   const T = (text: string, n?: number) => translate(lang, text, { n: n ?? 0 });
   const list = (t: string[]) => t.slice(0, 3).join(" · ") + (t.length > 3 ? T(" y {n} más", t.length - 3) : "");
   if (newTitles.length) host.notify(newTitles.length === 1 ? T("Nueva entrega") : T("{n} entregas nuevas", newTitles.length), list(newTitles));
+  if (newGrades.length) host.notify(newGrades.length === 1 ? T("Nueva nota") : T("{n} notas nuevas", newGrades.length), list(newGrades));
   if (submittedTitles.length) host.notify(submittedTitles.length === 1 ? T("Marcada como entregada") : T("{n} marcadas como entregadas", submittedTitles.length), list(submittedTitles));
 }
 
@@ -130,12 +134,130 @@ async function syncMoodle(userId: string, changes: Changes) {
   }
 
   const { created, updated, skipped, older } = await upsertTasks(userId, tasks, "MOODLE", changes);
+  // Notas (solo con la API REST; en modo navegador no hay informe de calificaciones)
+  let gradesMsg = "";
+  if (via === "API REST") {
+    try {
+      const g = await syncGrades(userId, cfg, changes);
+      gradesMsg = ` · ${g.graded} notas`;
+    } catch (e) {
+      gradesMsg = ` · notas: ${(e as Error).message.slice(0, 120)}`;
+    }
+    try {
+      await syncMoodleNotifications(userId, cfg);
+    } catch (e) {
+      console.error("[sync] notificaciones", e);
+    }
+  }
   return {
     created,
     updated,
     message: `${tasks.length} actividades vía ${via} · ${created} nuevas · ${skipped} de otros módulos · ${older} anteriores sin añadir` +
-      (linked ? ` · ${linked} del calendario enlazadas` : ""),
+      (linked ? ` · ${linked} del calendario enlazadas` : "") + gradesMsg,
   };
+}
+
+/* ---------------------------- notas ---------------------------- */
+
+/**
+ * Trae el informe de calificaciones de cada asignatura (todas las actividades, también las de
+ * antes de la fecha de corte) y lo guarda en Grade. Avisa de las notas nuevas.
+ */
+async function syncGrades(userId: string, cfg: MoodleConfig, changes: Changes) {
+  const subjects = await prisma.subject.findMany({ where: { userId, active: true, moodleCourseId: { not: null } } });
+  if (!subjects.length) return { graded: 0 };
+  const result = await fetchMoodleGrades(cfg, subjects.map((s) => s.moodleCourseId!));
+  const old = new Map((await prisma.grade.findMany({ where: { userId } })).map((g) => [g.itemId, g]));
+  const tasks = await prisma.task.findMany({ where: { userId, moodleId: { not: null } }, select: { moodleId: true, status: true, completedAt: true } });
+  const taskByMoodleId = new Map(tasks.map((t) => [t.moodleId!, t]));
+  let graded = 0;
+
+  for (const course of result) {
+    const subject = subjects.find((s) => s.moodleCourseId === course.courseId)!;
+    if (subject.gradesVisible !== course.visible) {
+      await prisma.subject.update({ where: { id: subject.id }, data: { gradesVisible: course.visible } });
+    }
+    for (const it of course.items) {
+      if (!it.itemmodule || !it.iteminstance) continue;
+      const info = interpretGrade(it.gradeishidden ? null : it.gradeformatted, it.graderaw, it.grademax, it.grademin);
+      const task = taskByMoodleId.get(`${it.itemmodule}-${it.iteminstance}`);
+      const submittedAt = it.gradedatesubmitted ? new Date(it.gradedatesubmitted * 1000) : task?.status === "SUBMITTED" ? task.completedAt : null;
+      const data = {
+        subjectId: subject.id,
+        courseId: course.courseId,
+        module: it.itemmodule,
+        instance: it.iteminstance,
+        cmid: it.cmid ?? null,
+        name: decodeEntities(it.itemname || "—"),
+        grade: info.grade,
+        raw: info.grade ? it.graderaw ?? null : null,
+        max: it.grademax ?? null,
+        min: it.grademin ?? null,
+        outOf10: info.outOf10,
+        passed: info.passed,
+        submitted: Boolean(submittedAt) || info.grade !== null,
+        submittedAt,
+        gradedAt: info.grade && it.gradedategraded ? new Date(it.gradedategraded * 1000) : null,
+        feedback: it.feedback ? it.feedback.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim().slice(0, 2000) || null : null,
+        url: it.cmid ? `${cfg.baseUrl}/mod/${it.itemmodule}/view.php?id=${it.cmid}` : null,
+      };
+      const prev = old.get(it.id);
+      if (info.grade) graded++;
+      if (prev) {
+        await prisma.grade.update({ where: { id: prev.id }, data });
+        if (info.grade && prev.grade !== info.grade) changes.newGrades.push(`${subject.code}: ${data.name} — ${info.grade}`);
+      } else {
+        await prisma.grade.create({ data: { ...data, userId, itemId: it.id } });
+        // La primera vez no se avisa de las notas que ya había (solo de las que lleguen después)
+        if (info.grade && old.size) changes.newGrades.push(`${subject.code}: ${data.name} — ${info.grade}`);
+      }
+    }
+  }
+  return { graded };
+}
+
+/* ---------------------------- notificaciones ---------------------------- */
+
+/** Tipo de aviso a partir del componente/evento de Moodle. */
+function moodleKind(n: { component?: string; eventtype?: string; subject: string }): string {
+  const e = `${n.component ?? ""}/${n.eventtype ?? ""}`.toLowerCase();
+  if (/grad|feedback|qualific|calific|nota/.test(e + n.subject.toLowerCase())) return "grade";
+  if (/due|overdue|venc/.test(e)) return "due";
+  if (/quiz/.test(e)) return "quiz";
+  if (/submission|lliur|entreg/.test(e)) return "submitted";
+  return "other";
+}
+
+/** Guarda las notificaciones nuevas de la campana de Moodle (sin cambiar si ya las leíste aquí). */
+async function syncMoodleNotifications(userId: string, cfg: MoodleConfig) {
+  const list = await fetchMoodleNotifications(cfg);
+  for (const n of list) {
+    const exists = await prisma.notification.findUnique({ where: { userId_moodleId: { userId, moodleId: n.id } }, select: { id: true } });
+    if (exists) continue;
+    const body = (n.smallmessage || n.fullmessage || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    await prisma.notification.create({
+      data: {
+        userId, source: "MOODLE", moodleId: n.id, kind: moodleKind(n),
+        title: decodeEntities(n.subject).slice(0, 300),
+        body: body && body !== n.subject ? decodeEntities(body).slice(0, 1000) : null,
+        url: n.contexturl || null,
+        createdAt: new Date(n.timecreated * 1000),
+      },
+    });
+  }
+}
+
+/** Avisos del propio panel: entregas nuevas, marcadas como entregadas y notas nuevas. */
+async function savePanelNotifications(userId: string, c: Changes) {
+  const rows = [
+    ...c.newGrades.map((t) => ({ kind: "grade", title: t })),
+    ...c.newTitles.map((t) => ({ kind: "new", title: t })),
+    ...c.submittedTitles.map((t) => ({ kind: "submitted", title: t })),
+  ];
+  if (rows.length) await prisma.notification.createMany({ data: rows.map((r) => ({ ...r, userId, source: "PANEL" })) });
+  // Solo se guardan las 300 últimas
+  const old = await prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, skip: 300, select: { id: true } });
+  if (old.length) await prisma.notification.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
 }
 
 /* ---------------------------- guardado ---------------------------- */

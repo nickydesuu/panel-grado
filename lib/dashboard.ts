@@ -1,6 +1,7 @@
 import "server-only";
 import type { CurrentUser } from "./auth";
 import { prisma } from "./db";
+import { avatarUrl } from "./avatar";
 import { publicSettings } from "./settings";
 import type { DashboardData, TaskStatus } from "./types";
 import { importVaultEdits } from "./vault";
@@ -9,7 +10,7 @@ import { importVaultEdits } from "./vault";
 export async function getDashboardData(user: CurrentUser): Promise<DashboardData> {
   const userId = user.id;
   await importVaultEdits(userId); // trae lo que hayas editado en Obsidian
-  const [subjects, tasks, logs, notes, settings, taskTypes] = await Promise.all([
+  const [subjects, tasks, logs, notes, settings, taskTypes, grades, notifications] = await Promise.all([
     prisma.subject.findMany({ where: { userId }, orderBy: [{ hoursPerWeek: "desc" }, { createdAt: "asc" }] }),
     prisma.task.findMany({
       where: { userId, hidden: false },
@@ -20,6 +21,8 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
     prisma.note.findMany({ where: { userId }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] }),
     publicSettings(userId),
     prisma.taskType.findMany({ where: { userId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.grade.findMany({ where: { userId, OR: [{ submitted: true }, { grade: { not: null } }] }, orderBy: [{ gradedAt: "desc" }, { submittedAt: "desc" }] }),
+    prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 200 }),
   ]);
 
   const lastSync = ["ICAL", "MOODLE"]
@@ -39,7 +42,17 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
   return {
     now: new Date().toISOString(),
     taskTypes,
-    user: { id: user.id, username: user.username, displayName: user.displayName, course: user.course },
+    grades: grades.map((g) => ({
+      id: g.id, subjectId: g.subjectId, module: g.module, moodleId: `${g.module}-${g.instance}`, name: g.name,
+      grade: g.grade, outOf10: g.outOf10, passed: g.passed, submitted: g.submitted,
+      submittedAt: g.submittedAt?.toISOString() ?? null, gradedAt: g.gradedAt?.toISOString() ?? null,
+      feedback: g.feedback, url: g.url,
+    })),
+    notifications: notifications.map((n) => ({
+      id: n.id, source: n.source as "MOODLE" | "PANEL", kind: n.kind, title: n.title, body: n.body, url: n.url,
+      read: n.read, createdAt: n.createdAt.toISOString(),
+    })),
+    user: { id: user.id, username: user.username, displayName: user.displayName, course: user.course, avatar: avatarUrl(user.id, user.username) },
     subjects: subjects.map((s) => ({
       id: s.id,
       code: s.code,
@@ -48,6 +61,7 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
       active: s.active,
       moodleCourseId: s.moodleCourseId,
       vaultModule: s.vaultModule,
+      gradesVisible: s.gradesVisible,
       total: tasks.filter((t) => t.subjectId === s.id).length,
       done: tasks.filter((t) => t.subjectId === s.id && t.status === "SUBMITTED").length,
     })),
@@ -62,6 +76,7 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
       url: t.url,
       source: t.source,
       completedAt: t.completedAt?.toISOString() ?? null,
+      moodleId: t.moodleId,
       subject: t.subject,
     })),
     notes: notes.map((n) => ({

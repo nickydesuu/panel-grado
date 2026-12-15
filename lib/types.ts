@@ -37,6 +37,36 @@ export interface SubjectDTO {
   vaultModule: string | null;
   total: number;
   done: number;
+  gradesVisible?: boolean | null; // false = Moodle no deja ver sus notas
+}
+
+/** Nota de una actividad de Moodle. */
+export interface GradeDTO {
+  id: string;
+  subjectId: string | null;
+  module: string; // assign | quiz…
+  moodleId: string; // "assign-12" (para enlazar con la tarea)
+  name: string;
+  grade: string | null;
+  outOf10: number | null;
+  passed: boolean | null;
+  submitted: boolean;
+  submittedAt: string | null;
+  gradedAt: string | null;
+  feedback: string | null;
+  url: string | null;
+}
+
+/** Aviso del apartado Notificaciones. */
+export interface NotificationDTO {
+  id: string;
+  source: "MOODLE" | "PANEL";
+  kind: string; // grade | new | submitted | due | quiz | other
+  title: string;
+  body: string | null;
+  url: string | null;
+  read: boolean;
+  createdAt: string;
 }
 
 /** Ajustes del usuario que se envían al navegador (nunca incluyen la contraseña de Moodle). */
@@ -62,6 +92,7 @@ export interface UserDTO {
   username: string;
   displayName: string;
   course: string;
+  avatar?: string | null; // URL de la foto de perfil
 }
 
 export interface MoodleCourse {
@@ -82,6 +113,7 @@ export interface TaskDTO {
   source: string;
   completedAt: string | null;
   subject: { id: string; code: string; color: string } | null;
+  moodleId?: string | null; // "assign-12" (para mostrar su nota)
 }
 
 export interface NoteDTO {
@@ -114,6 +146,8 @@ export interface TaskTypeDTO {
 
 export interface DashboardData {
   now: string;
+  grades: GradeDTO[];
+  notifications: NotificationDTO[];
   taskTypes: TaskTypeDTO[];
   user: UserDTO;
   subjects: SubjectDTO[];

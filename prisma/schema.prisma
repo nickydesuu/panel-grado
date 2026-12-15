@@ -25,6 +25,8 @@ model User {
   notes        Note[]
   syncLogs     SyncLog[]
   taskTypes    TaskType[]
+  grades       Grade[]
+  notifications Notification[]
 }
 
 /// Tipos de tarea que crea cada usuario ("Prácticas"…). En Task.type van como "c:<id>".
@@ -80,7 +82,9 @@ model Subject {
   active         Boolean  @default(true) // false = oculta: no se muestra y la sync ignora sus tareas
   keywords       String   @default("") // para reconocer el curso en Moodle / iCal (separadas por coma)
   vaultModule    String? // nota de módulo en Obsidian a la que enlazan los apuntes ([[...]])
+  gradesVisible  Boolean? // ¿Moodle deja ver sus notas? null = aún no se sabe
   tasks          Task[]
+  grades         Grade[]
   notes          Note[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -150,4 +154,53 @@ model SyncLog {
   finishedAt DateTime?
 
   @@index([userId, source, startedAt])
+}
+
+/// Notas de Moodle: una fila por actividad del informe de calificaciones del alumno.
+model Grade {
+  id          String    @id @default(cuid())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  subject     Subject?  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  subjectId   String?
+  courseId    Int
+  itemId      Int // id del elemento de calificación en Moodle
+  module      String // assign | quiz | workshop…
+  instance    Int // id de la actividad (Task.moodleId = "<module>-<instance>")
+  cmid        Int?
+  name        String
+  grade       String? // tal y como la muestra Moodle: "B", "7,50"… (null = sin nota)
+  raw         Float?
+  max         Float?
+  min         Float?
+  outOf10     Float? // nota sobre 10 (para medias y gráficas)
+  passed      Boolean? // aprobada (A, B, C o ≥ 5); null = sin nota
+  submitted   Boolean   @default(false)
+  submittedAt DateTime?
+  gradedAt    DateTime?
+  feedback    String?
+  url         String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, itemId])
+  @@index([userId, subjectId])
+}
+
+/// Notificaciones del apartado "Notificaciones": las de Moodle y las del propio panel.
+model Notification {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  source    String // MOODLE | PANEL
+  moodleId  Int? // id de la notificación en Moodle (para no repetirla)
+  kind      String // grade | new | submitted | due | quiz | other
+  title     String
+  body      String?
+  url       String?
+  read      Boolean  @default(false) // solo en el panel (no se toca en Moodle)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, moodleId])
+  @@index([userId, createdAt])
 }
