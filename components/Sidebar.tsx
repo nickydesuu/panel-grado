@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
-  Award, Bell, CalendarDays, CheckCircle2, ClipboardList, GraduationCap, LayoutDashboard, NotebookPen,
+  Award, Bell, CalendarDays, Clock3, CheckCircle2, ClipboardList, GraduationCap, LayoutDashboard, NotebookPen,
   LogOut, RefreshCw, School, Settings, TriangleAlert, Rss,
 } from "lucide-react";
 import type { DashboardData, SyncLogDTO, TaskDTO } from "@/lib/types";
@@ -12,11 +12,12 @@ import { timeAgo } from "@/lib/format";
 import { currentLocale, tr } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
 
-export type NavKey = "dashboard" | "calendario" | "apuntes" | "notas" | "avisos" | "ajustes";
+export type NavKey = "dashboard" | "calendario" | "clases" | "apuntes" | "notas" | "avisos" | "ajustes";
 
 const NAV: { key: NavKey; label: string; icon: typeof LayoutDashboard }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { key: "calendario", label: "Calendario", icon: CalendarDays },
+  { key: "clases", label: "Clases", icon: Clock3 },
   { key: "apuntes", label: "Apuntes", icon: NotebookPen },
   { key: "notas", label: "Notas", icon: Award },
   { key: "avisos", label: "Notificaciones", icon: Bell },

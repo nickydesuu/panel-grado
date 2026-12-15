@@ -17,7 +17,8 @@ export async function register() {
   const { syncDueUsers } = await import("./lib/sync");
   const { setServerHooks } = await import("./lib/host");
 
-  await ensureDatabase();
+  // Con la base de datos en la nube y sin internet, no se puede migrar ahora: se reintenta al usarla
+  await ensureDatabase().catch((e) => console.error("[db] no se ha podido preparar la base de datos:", e));
   setServerHooks({ syncAll: (trigger) => syncDueUsers(trigger) });
 
   const tick = (trigger: "cron" | "startup") =>

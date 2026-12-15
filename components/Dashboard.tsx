@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Palette, Search, Sparkles } from "lucide-react";
-import type { DashboardData, NoteDTO, SubjectDTO, TaskDTO, TaskStatus, TaskTypeDTO, NotificationDTO } from "@/lib/types";
+import type { DashboardData, NoteDTO, SubjectDTO, TaskDTO, TaskStatus, TaskTypeDTO, NotificationDTO, ClassNoteDTO } from "@/lib/types";
 import { daysBetween, dayKey, fmt } from "@/lib/format";
 import { Sidebar, type NavKey } from "./Sidebar";
 import { KpiRing } from "./KpiRing";
@@ -17,6 +17,7 @@ import { NotesView } from "./NotesView";
 import { SettingsView } from "./SettingsView";
 import { TaskForm, type TaskFormValues } from "./TaskForm";
 import { GradesView } from "./GradesView";
+import { ClassesView } from "./ClassesView";
 import { NotificationsView } from "./NotificationsView";
 import { ThemeSettings } from "./ThemeSettings";
 import { useTheme } from "./ThemeProvider";
@@ -31,6 +32,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
   const [allSubjects, setSubjects] = useState<SubjectDTO[]>(data.subjects);
   const [taskTypes, setTaskTypes] = useState<TaskTypeDTO[]>(data.taskTypes);
   const [notifications, setNotifications] = useState<NotificationDTO[]>(data.notifications);
+  const [timetable, setTimetable] = useState(data.timetable);
+  const [classNotes, setClassNotes] = useState<ClassNoteDTO[]>(data.classNotes);
   // Las notas solo se cargan al abrir el panel: así el refresco automático no pisa lo que estás escribiendo.
   const [notes, setNotes] = useState<NoteDTO[]>(data.notes);
   const [query, setQuery] = useState("");
@@ -64,6 +67,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
   useEffect(() => setSubjects(data.subjects), [data.subjects]);
   useEffect(() => setTaskTypes(data.taskTypes), [data.taskTypes]);
   useEffect(() => setNotifications(data.notifications), [data.notifications]);
+  useEffect(() => setTimetable(data.timetable), [data.timetable]);
+  useEffect(() => setClassNotes(data.classNotes), [data.classNotes]);
 
   // Solo asignaturas activas; las tareas toman el color actual de su asignatura.
   const subjectById = useMemo(() => new Map(allSubjects.map((s) => [s.id, s])), [allSubjects]);
@@ -191,9 +196,9 @@ export function Dashboard({ data }: { data: DashboardData }) {
         {/* Cabecera */}
         <header className="glass flex h-16 shrink-0 items-center gap-6 px-6">
           <div className="min-w-0">
-            <h1 className="text-xl font-light tracking-wide text-white">{({ calendario: tr("Calendario"), apuntes: tr("Apuntes"), notas: tr("Notas"), avisos: tr("Notificaciones"), ajustes: tr("Ajustes"), dashboard: tr("Dashboard") } as const)[view]}</h1>
+            <h1 className="text-xl font-light tracking-wide text-white">{({ clases: tr("Clases"), calendario: tr("Calendario"), apuntes: tr("Apuntes"), notas: tr("Notas"), avisos: tr("Notificaciones"), ajustes: tr("Ajustes"), dashboard: tr("Dashboard") } as const)[view]}</h1>
             <p className="text-xs text-slate-400">
-              {({ calendario: tr("Todas las entregas del mes"), apuntes: tr("Tus apuntes por asignatura"), notas: tr("Entregas y calificaciones de Moodle"), avisos: tr("Avisos de Moodle y del panel"), ajustes: tr("Conexiones, asignaturas y preferencias"), dashboard: tr("Resumen del día") } as const)[view]}{isDemo && <span className="ml-2 rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-amber-300">{tr("datos demo")}</span>}
+              {({ clases: tr("Tu horario y avisos de clase"), calendario: tr("Todas las entregas del mes"), apuntes: tr("Tus apuntes por asignatura"), notas: tr("Entregas y calificaciones de Moodle"), avisos: tr("Avisos de Moodle y del panel"), ajustes: tr("Conexiones, asignaturas y preferencias"), dashboard: tr("Resumen del día") } as const)[view]}{isDemo && <span className="ml-2 rounded bg-amber-400/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-amber-300">{tr("datos demo")}</span>}
             </p>
           </div>
           <label className="relative ml-6 flex max-w-md flex-1 items-center">
@@ -227,7 +232,9 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </button>
         </header>
 
-        {view === "notas" ? (
+        {view === "clases" ? (
+          <ClassesView timetable={timetable} setTimetable={setTimetable} notes={classNotes} setNotes={setClassNotes} subjects={activeSubjects} now={now} />
+        ) : view === "notas" ? (
           <GradesView grades={data.grades} subjects={activeSubjects} query={query} />
         ) : view === "avisos" ? (
           <NotificationsView items={notifications} setItems={setNotifications} now={now} query={query} />

@@ -17,3 +17,4 @@ lib/migrations.generated.ts
 electron-build/
 CLAUDE.md
 .claude/
+.turso.env

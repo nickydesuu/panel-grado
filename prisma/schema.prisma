@@ -3,7 +3,8 @@
 // SQLite no admite enums: los estados son String (valores en lib/types.ts).
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -27,6 +28,8 @@ model User {
   taskTypes    TaskType[]
   grades       Grade[]
   notifications Notification[]
+  files        UserFile[]
+  classNotes   ClassNote[]
 }
 
 /// Tipos de tarea que crea cada usuario ("Prácticas"…). En Task.type van como "c:<id>".
@@ -66,6 +69,7 @@ model UserSettings {
   vaultPath     String? // carpeta de la bóveda de Obsidian (opcional)
   theme         String? // tema visual (JSON)
   language      String    @default("es") // idioma de la interfaz: es | ca | en
+  timetable     String? // horario de clases (JSON, ver lib/timetable.ts)
   updatedAt     DateTime  @updatedAt
 }
 
@@ -203,4 +207,28 @@ model Notification {
 
   @@unique([userId, moodleId])
   @@index([userId, createdAt])
+}
+
+/// Imágenes del usuario guardadas en la base de datos (kind = avatar | background).
+model UserFile {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  kind      String
+  type      String // tipo MIME
+  data      Bytes
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, kind])
+}
+
+/// Notas pequeñas del apartado Clases ("martes 24/10 entramos a las 18").
+model ClassNote {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  text      String
+  date      String? // AAAA-MM-DD (opcional)
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
 }

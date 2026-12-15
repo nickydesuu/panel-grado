@@ -144,8 +144,18 @@ export interface TaskTypeDTO {
   name: string;
 }
 
+/** Nota pequeña del apartado Clases. */
+export interface ClassNoteDTO {
+  id: string;
+  text: string;
+  date: string | null; // AAAA-MM-DD
+  createdAt: string;
+}
+
 export interface DashboardData {
   now: string;
+  timetable: import("./timetable").Timetable | null;
+  classNotes: ClassNoteDTO[];
   grades: GradeDTO[];
   notifications: NotificationDTO[];
   taskTypes: TaskTypeDTO[];

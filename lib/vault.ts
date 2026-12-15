@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "./db";
-import { getSettings } from "./settings";
+import { devicePrefs, getSettings } from "./settings";
 
 /**
  * Copia de los Apuntes en la bóveda de Obsidian de cada usuario (Ajustes → Obsidian → carpeta/Apuntes).
@@ -21,7 +21,7 @@ const END = "<!-- panel:fin -->";
 
 /** Carpeta de la bóveda del usuario (o null si no la ha configurado o ya no existe). */
 export async function vaultRoot(userId: string): Promise<string | null> {
-  const v = (await getSettings(userId)).vaultPath?.trim();
+  const v = devicePrefs(userId, await getSettings(userId)).vaultPath?.trim();
   return v && existsSync(v) ? v : null;
 }
 

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { Image as ImageIcon, Download, Eye, EyeOff, FolderOpen, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Cloud, Image as ImageIcon, Download, Eye, EyeOff, FolderOpen, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import type { MoodleCourse, SettingsDTO, SubjectDTO, UserDTO } from "@/lib/types";
 import { Button, Card, Field, Status, api, fieldClass } from "./ui";
 import { useDialogs } from "../Dialogs";
@@ -511,6 +511,93 @@ export function UpdatesSection() {
         )}
       </div>
       <Status ok={err || st === "error" ? false : st === "checking" || st === "available" ? null : true} text={err || text} />
+    </Card>
+  );
+}
+
+/* ============================== Nube (varios dispositivos) ============================== */
+
+interface CloudInfo { available: boolean; enabled: boolean; url: string | null }
+
+/**
+ * Usar la misma cuenta en varios PC: la base de datos pasa a la nube (Turso, gratis).
+ * `newDevice` = desde el asistente de un PC recién instalado (no hay nada que subir).
+ */
+export function CloudSection({ newDevice }: { newDevice?: boolean }) {
+  const { confirm } = useDialogs();
+  const [info, setInfo] = useState<CloudInfo | null>(null);
+  const [url, setUrl] = useState("");
+  const [token, setToken] = useState("");
+  const [found, setFound] = useState<number | null>(null);
+  const [status, setStatus] = useState<StatusState>(idle);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { void api<CloudInfo>("/api/cloud", "GET").then((r) => { if (!r.error) setInfo(r); }); }, []);
+  useEffect(() => setFound(null), [url, token]);
+
+  async function test() {
+    setBusy(true);
+    setStatus({ ok: null, text: tr("Conectando con la nube…") });
+    const r = await api<{ users: number; ms: number }>("/api/cloud", "POST", { action: "test", url, token });
+    setBusy(false);
+    if (r.error) return setStatus({ ok: false, text: r.error });
+    setFound(r.users);
+    setStatus({ ok: true, text: r.users ? tr("Conectado · la nube ya tiene {n} cuenta(s)", { n: r.users }) : tr("Conectado · la nube está vacía") });
+  }
+
+  async function enable(upload: boolean) {
+    const ok = await confirm(upload
+      ? { title: tr("¿Subir tus datos a la nube?"), message: tr("Se copiarán las cuentas, tareas, apuntes, notas y ajustes de este PC a la nube y la app se reiniciará usándola. Los datos de este PC no se borran (quedan como copia)."), confirmLabel: tr("Subir y activar") }
+      : { title: tr("¿Usar los datos de la nube?"), message: newDevice ? tr("La app se reiniciará y podrás entrar con tu cuenta de siempre.") : tr("Este PC pasará a usar los datos de la nube y la app se reiniciará. Lo que hay ahora en este PC no se borra, pero dejarás de verlo mientras uses la nube."), confirmLabel: tr("Activar") });
+    if (!ok) return;
+    setBusy(true);
+    setStatus({ ok: null, text: upload ? tr("Subiendo tus datos… (puede tardar un poco)") : tr("Activando…") });
+    const r = await api<{ copied: Record<string, number> | null }>("/api/cloud", "POST", { action: "enable", url, token, upload });
+    if (r.error) { setBusy(false); return setStatus({ ok: false, text: r.error }); }
+    setStatus({ ok: null, text: tr("Listo. Reiniciando la app…") });
+  }
+
+  async function disable() {
+    const ok = await confirm({ title: tr("¿Dejar de usar la nube?"), message: tr("Este PC volverá a usar sus propios datos, que pueden estar desactualizados. Los de la nube no se borran."), confirmLabel: tr("Dejar de usarla"), danger: true });
+    if (!ok) return;
+    setBusy(true);
+    await api("/api/cloud", "POST", { action: "disable" });
+    setStatus({ ok: null, text: tr("Reiniciando la app…") });
+  }
+
+  return (
+    <Card
+      title={tr("Sincronizar entre dispositivos")}
+      description={tr("Guarda tus datos en una base de datos en la nube (Turso, gratis) para entrar con la misma cuenta desde varios PC. La contraseña de Moodle y la carpeta de Obsidian se quedan en cada PC.")}
+    >
+      {!info ? null : !info.available ? (
+        <p className="text-[12px] text-slate-500">{tr("Solo disponible en la app instalada.")}</p>
+      ) : info.enabled ? (
+        <>
+          <p className="flex items-center gap-2 text-sm text-emerald-300"><Cloud className="h-4 w-4" /> {tr("Conectado a la nube: {url}", { url: (info.url ?? "").replace(/^.*:\/\//, "") })}</p>
+          <Button kind="ghost" busy={busy} onClick={disable}>{tr("Dejar de usar la nube…")}</Button>
+        </>
+      ) : (
+        <>
+          <ol className="list-decimal space-y-0.5 pl-5 text-[12px] text-slate-400">
+            <li>{tr("Crea una cuenta gratis en app.turso.tech y una base de datos.")}</li>
+            <li>{tr("Copia su dirección (libsql://…) y crea un token de lectura y escritura.")}</li>
+            <li>{tr("Pégalos aquí. En los demás PC, pon los mismos.")}</li>
+          </ol>
+          <Field label={tr("Dirección de la base de datos")}>
+            <input className={fieldClass} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="libsql://panel-grado-….turso.io" spellCheck={false} />
+          </Field>
+          <Field label={tr("Token de acceso")} hint={tr("Se guarda cifrado con tu cuenta de Windows, solo en este PC.")}>
+            <input className={fieldClass} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" spellCheck={false} />
+          </Field>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button busy={busy && found === null} onClick={test} disabled={!url || !token}>{tr("Probar conexión")}</Button>
+            {found === 0 && !newDevice && <Button kind="primary" busy={busy} onClick={() => enable(true)}><Cloud className="h-4 w-4" /> {tr("Subir mis datos y activar")}</Button>}
+            {found !== null && (found > 0 || newDevice) && <Button kind="primary" busy={busy} onClick={() => enable(false)}><Cloud className="h-4 w-4" /> {tr("Usar la nube")}</Button>}
+          </div>
+        </>
+      )}
+      <Status {...status} />
     </Card>
   );
 }

@@ -6,7 +6,7 @@ import type { SettingsDTO, UserDTO } from "@/lib/types";
 import { Card } from "./settings/ui";
 import { LanguagePicker } from "./LanguagePicker";
 import { tr } from "@/lib/i18n";
-import { AccountSection, CalendarSection, MoodleSection, PreferencesSection, SubjectsSection, UninstallSection, UpdatesSection } from "./settings/Sections";
+import { AccountSection, CalendarSection, MoodleSection, PreferencesSection, SubjectsSection, UninstallSection, UpdatesSection, CloudSection } from "./settings/Sections";
 
 /** Vista "Ajustes" del menú: lo mismo que el asistente, todo en una página. */
 export function SettingsView({ user, settings: initial }: { user: UserDTO; settings: SettingsDTO }) {
@@ -31,6 +31,7 @@ export function SettingsView({ user, settings: initial }: { user: UserDTO; setti
           <Card title={tr("Idioma")} description={tr("Idioma de la interfaz. Se guarda en tu cuenta.")}>
             <LanguagePicker account />
           </Card>
+          <CloudSection />
           <UpdatesSection />
           <UninstallSection settings={settings} />
           <p className="px-1 text-[11px] text-slate-600">Panel Grado {settings.appVersion}</p>

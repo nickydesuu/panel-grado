@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { Check } from "lucide-react";
+import { Check, Cloud } from "lucide-react";
 import type { MoodleCourse, SettingsDTO, UserDTO } from "@/lib/types";
-import { CalendarSection, MoodleSection, PreferencesSection, SubjectsSection } from "./settings/Sections";
+import { CalendarSection, CloudSection, MoodleSection, PreferencesSection, SubjectsSection } from "./settings/Sections";
 import { Button, Card, Field, Status, api, fieldClass } from "./settings/ui";
 import { LanguagePicker } from "./LanguagePicker";
 import { t } from "@/lib/i18n";
@@ -25,6 +25,7 @@ export function SetupWizard({ user, settings: initial, firstUser }: { user: User
   const [finishing, setFinishing] = useState(false);
   const [pending, setPending] = useState<MoodleCourse[]>([]);
   const [advancing, setAdvancing] = useState(false);
+  const [showCloud, setShowCloud] = useState(false);
 
   // Tras crear la cuenta el servidor vuelve a cargar la página con los ajustes
   useEffect(() => { if (initial) setSettings(initial); }, [initial]);
@@ -77,6 +78,13 @@ export function SetupWizard({ user, settings: initial, firstUser }: { user: User
         {/* Contenido */}
         <div className="min-w-0 flex-1 space-y-4">
           {step === 0 && <AccountCreate firstUser={firstUser} onDone={() => { router.refresh(); setStep(1); }} />}
+          {step === 0 && firstUser && (
+            showCloud ? <CloudSection newDevice /> : (
+              <button onClick={() => setShowCloud(true)} className="flex items-center gap-2 px-1 text-[13px] text-slate-400 transition hover:text-accent">
+                <Cloud className="h-4 w-4" /> {t("¿Ya usas Panel Grado en otro PC con la nube? Conecta este PC a tu nube")}
+              </button>
+            )
+          )}
           {step === 1 && settings && <MoodleSection settings={settings} onSaved={setSettings} onCourses={setCourses} />}
           {step === 2 && settings && <CalendarSection settings={settings} onSaved={setSettings} />}
           {step === 3 && settings && <SubjectsSection courses={courses} onPending={setPending} />}

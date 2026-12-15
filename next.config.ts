@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   // Servidor autónomo (.next/standalone/server.js) que la app de Electron arranca por dentro.
   output: "standalone",
   // Paquetes solo de servidor: que Next no intente empaquetarlos.
-  serverExternalPackages: ["node-ical", "playwright", "playwright-core", "@prisma/client", ".prisma/client"],
+  serverExternalPackages: ["node-ical", "playwright", "playwright-core", "@prisma/client", ".prisma/client", "@prisma/adapter-libsql", "@libsql/client"],
   // El motor de Prisma (un .dll.node) a veces no se detecta solo: se incluye a mano.
   outputFileTracingIncludes: {
     "/**": ["./node_modules/.prisma/client/**/*", "./node_modules/@prisma/client/**/*"],

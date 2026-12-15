@@ -1,4 +1,5 @@
 import "server-only";
+import type { PrismaClient } from "@prisma/client";
 import { prisma } from "./db";
 import { MIGRATIONS } from "./migrations.generated";
 
@@ -15,6 +16,11 @@ export function ensureDatabase(): Promise<void> {
 }
 
 async function migrate() {
+  await migrateClient(prisma);
+}
+
+/** Aplica las migraciones que falten en una base de datos (la de este PC o la de la nube). */
+export async function migrateClient(prisma: PrismaClient) {
   await prisma.$executeRawUnsafe(
     `CREATE TABLE IF NOT EXISTS "_app_migrations" ("name" TEXT NOT NULL PRIMARY KEY, "appliedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
   );

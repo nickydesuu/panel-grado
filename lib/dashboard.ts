@@ -2,6 +2,7 @@ import "server-only";
 import type { CurrentUser } from "./auth";
 import { prisma } from "./db";
 import { avatarUrl } from "./avatar";
+import { cleanTimetable, type Timetable } from "./timetable";
 import { publicSettings } from "./settings";
 import type { DashboardData, TaskStatus } from "./types";
 import { importVaultEdits } from "./vault";
@@ -10,7 +11,7 @@ import { importVaultEdits } from "./vault";
 export async function getDashboardData(user: CurrentUser): Promise<DashboardData> {
   const userId = user.id;
   await importVaultEdits(userId); // trae lo que hayas editado en Obsidian
-  const [subjects, tasks, logs, notes, settings, taskTypes, grades, notifications] = await Promise.all([
+  const [subjects, tasks, logs, notes, settings, taskTypes, grades, notifications, rawSettings, classNotes] = await Promise.all([
     prisma.subject.findMany({ where: { userId }, orderBy: [{ hoursPerWeek: "desc" }, { createdAt: "asc" }] }),
     prisma.task.findMany({
       where: { userId, hidden: false },
@@ -23,7 +24,11 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
     prisma.taskType.findMany({ where: { userId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.grade.findMany({ where: { userId, OR: [{ submitted: true }, { grade: { not: null } }, { feedback: { not: null } }] }, orderBy: [{ gradedAt: "desc" }, { submittedAt: "desc" }] }),
     prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 200 }),
+    prisma.userSettings.findUnique({ where: { userId }, select: { timetable: true } }),
+    prisma.classNote.findMany({ where: { userId }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] }),
   ]);
+  let timetable: Timetable | null = null;
+  try { timetable = rawSettings?.timetable ? cleanTimetable(JSON.parse(rawSettings.timetable)) : null; } catch { timetable = null; }
 
   const lastSync = ["ICAL", "MOODLE"]
     .map((src) => logs.find((l) => l.source === src))
@@ -42,6 +47,8 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
   return {
     now: new Date().toISOString(),
     taskTypes,
+    timetable,
+    classNotes: classNotes.map((n) => ({ id: n.id, text: n.text, date: n.date, createdAt: n.createdAt.toISOString() })),
     grades: grades.map((g) => ({
       id: g.id, subjectId: g.subjectId, module: g.module, moodleId: `${g.module}-${g.instance}`, name: g.name,
       grade: g.grade, outOf10: g.outOf10, passed: g.passed, submitted: g.submitted,
@@ -52,7 +59,7 @@ export async function getDashboardData(user: CurrentUser): Promise<DashboardData
       id: n.id, source: n.source as "MOODLE" | "PANEL", kind: n.kind, title: n.title, body: n.body, url: n.url,
       read: n.read, createdAt: n.createdAt.toISOString(),
     })),
-    user: { id: user.id, username: user.username, displayName: user.displayName, course: user.course, avatar: avatarUrl(user.id, user.username) },
+    user: { id: user.id, username: user.username, displayName: user.displayName, course: user.course, avatar: await avatarUrl(user.id, user.username) },
     subjects: subjects.map((s) => ({
       id: s.id,
       code: s.code,

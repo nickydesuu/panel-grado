@@ -5,6 +5,20 @@ import { getHost } from "./host";
 import { decryptSecret, encryptSecret } from "./secret";
 import type { SettingsDTO } from "./types";
 import { LANG_COOKIE, isLang } from "./i18n";
+import { deviceGet, deviceSet } from "./device";
+
+/**
+ * Contraseña de Moodle (cifrada) y carpeta de Obsidian de ESTE PC. Antes iban en la base de datos;
+ * si aún están allí (instalaciones anteriores) se pasan a este PC la primera vez.
+ */
+export function devicePrefs(userId: string, s: { moodlePassEnc: string | null; vaultPath: string | null }) {
+  const d = deviceGet(userId);
+  const patch: { moodlePassEnc?: string; vaultPath?: string } = {};
+  if (d.moodlePassEnc === undefined && s.moodlePassEnc && decryptSecret(s.moodlePassEnc)) patch.moodlePassEnc = s.moodlePassEnc;
+  if (d.vaultPath === undefined && s.vaultPath) patch.vaultPath = s.vaultPath;
+  if (Object.keys(patch).length) deviceSet(userId, patch);
+  return { moodlePassEnc: d.moodlePassEnc ?? patch.moodlePassEnc ?? null, vaultPath: d.vaultPath ?? patch.vaultPath ?? null };
+}
 
 export const SYNC_INTERVALS = [0, 15, 30, 60, 120, 240, 720, 1440]; // minutos (0 = solo manual)
 
@@ -26,16 +40,17 @@ export async function getSettings(userId: string) {
 export async function publicSettings(userId: string): Promise<SettingsDTO> {
   const s = await getSettings(userId);
   const host = getHost();
+  const dev = devicePrefs(userId, s);
   return {
     setupDone: s.setupDone,
     calendarUrl: s.calendarUrl ?? "",
     moodleUrl: s.moodleUrl ?? "",
     moodleUser: s.moodleUser ?? "",
-    hasMoodlePass: Boolean(s.moodlePassEnc),
+    hasMoodlePass: Boolean(decryptSecret(dev.moodlePassEnc)),
     moodleMode: s.moodleMode,
     syncEveryMin: s.syncEveryMin,
     createFrom: s.createFrom ? s.createFrom.toISOString() : null,
-    vaultPath: s.vaultPath ?? "",
+    vaultPath: dev.vaultPath ?? "",
     isDesktop: Boolean(host),
     launchAtLogin: host ? host.getLaunchAtLogin() : false,
     appVersion: host?.version ?? "dev",
@@ -82,7 +97,11 @@ export async function updateSettings(userId: string, input: SettingsInput): Prom
     data.moodleUrl = u || null;
   }
   if (input.moodleUser !== undefined) data.moodleUser = input.moodleUser.trim() || null;
-  if (input.moodlePass !== undefined) data.moodlePassEnc = input.moodlePass ? encryptSecret(input.moodlePass) : null;
+  if (input.moodlePass !== undefined) {
+    // Solo en este PC (va cifrada con su Windows); en la base de datos no se guarda
+    deviceSet(userId, { moodlePassEnc: input.moodlePass ? encryptSecret(input.moodlePass) : null });
+    data.moodlePassEnc = null;
+  }
   if (input.moodleMode !== undefined) {
     if (!["auto", "api", "playwright"].includes(input.moodleMode)) return "Modo de Moodle no válido";
     data.moodleMode = input.moodleMode;
@@ -101,7 +120,8 @@ export async function updateSettings(userId: string, input: SettingsInput): Prom
   if (input.vaultPath !== undefined) {
     const p = input.vaultPath.trim();
     if (p && !(existsSync(p) && statSync(p).isDirectory())) return "La carpeta de Obsidian no existe";
-    data.vaultPath = p || null;
+    deviceSet(userId, { vaultPath: p || null });
+    data.vaultPath = null;
   }
   if (input.language !== undefined) {
     if (!isLang(input.language)) return "Idioma no válido";
@@ -118,7 +138,7 @@ export async function updateSettings(userId: string, input: SettingsInput): Prom
 /** Configuración de Moodle lista para conectar (con la contraseña descifrada). */
 export async function moodleConfigFor(userId: string) {
   const s = await getSettings(userId);
-  const password = decryptSecret(s.moodlePassEnc);
+  const password = decryptSecret(devicePrefs(userId, s).moodlePassEnc);
   if (!s.moodleUrl || !s.moodleUser || !password) return null;
   return { baseUrl: s.moodleUrl, username: s.moodleUser, password, mode: s.moodleMode };
 }
