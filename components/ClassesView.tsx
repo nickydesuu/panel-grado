@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight, Coffee, Minus, Pencil, Plus, StickyNote, Trash2, X } from "lucide-react";
 import type { ClassNoteDTO, SubjectDTO } from "@/lib/types";
-import { emptyTimetable, newBlockId, s1sxTimetable, textOn, type Timetable, type TimetableBlock } from "@/lib/timetable";
+import { emptyTimetable, m1in1Timetable, newBlockId, s1sxTimetable, textOn, type Timetable, type TimetableBlock } from "@/lib/timetable";
 import { addDaysKey, dayKey, fmt, weekStartKey } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { useDialogs } from "./Dialogs";
@@ -129,9 +129,10 @@ export function ClassesView({
         <section className="glass flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
           <Coffee className="h-8 w-8 text-slate-500" strokeWidth={1.5} />
           <h2 className="text-lg font-light text-white">{tr("Aún no tienes tu horario de clases")}</h2>
-          <p className="max-w-md text-[13px] text-slate-400">{tr("Puedes empezar con la plantilla del grupo S1SX (curso 2026-2027) o crear el tuyo desde cero. Después se edita todo: clases, colores y horas.")}</p>
+          <p className="max-w-md text-[13px] text-slate-400">{tr("Puedes empezar con la plantilla del grupo S1SX o M1IN1 (curso 2026-2027) o crear el tuyo desde cero. Después se edita todo: clases, colores y horas.")}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <button onClick={() => start(s1sxTimetable())} className="h-10 rounded-lg border border-accent/40 bg-accent/15 px-4 text-sm font-medium text-accent hover:bg-accent/25">{tr("Usar la plantilla S1SX 2026-2027")}</button>
+            <button onClick={() => start(m1in1Timetable(tr("Hora libre"), tr("Descanso")))} className="h-10 rounded-lg border border-accent/40 bg-accent/15 px-4 text-sm font-medium text-accent hover:bg-accent/25">{tr("Usar la plantilla M1IN1 2026-2027")}</button>
             <button onClick={() => start(emptyTimetable(tr("Mi horario"), tr("Descanso")))} className="h-10 rounded-lg border border-white/10 bg-white/[0.05] px-4 text-sm text-slate-200 hover:bg-white/10">{tr("Empezar desde cero")}</button>
           </div>
         </section>

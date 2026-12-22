@@ -66,6 +66,35 @@ export function s1sxTimetable(): Timetable {
   return t;
 }
 
+/** Plantilla: horario del grupo M1IN1 (mañana), curso 2026-2027. */
+export function m1in1Timetable(freeLabel = "Hora libre", breakLabel = "Descans"): Timetable {
+  const C = {
+    xarxes: "#ffff00", ofimatica: "#00b0f0", hardware: "#f4b183", web: "#92d050",
+    sistemas: "#d99594", tutoria: "#ffffff", libre: "#d6dce4",
+  };
+  const b = (day: number, row: number, span: number, label: string, color: string) => ({ id: id(), day, row, span, label, color });
+  const free = (day: number, row: number, span = 1) => b(day, row, span, freeLabel, C.libre);
+  return {
+    title: "Curs 2026-2027 // M1IN1",
+    days: 5,
+    rows: [
+      { start: "8:00", end: "9:00" },
+      { start: "9:00", end: "10:00" },
+      { start: "10:00", end: "11:00" },
+      { start: "11:00", end: "11:30", break: true, label: breakLabel },
+      { start: "11:30", end: "12:30" },
+      { start: "12:30", end: "13:30" },
+    ],
+    blocks: [
+      b(0, 0, 2, "Xarxes", C.xarxes), free(0, 2), b(0, 4, 2, "Hardware", C.hardware),
+      b(1, 0, 1, "Ofimàtica", C.ofimatica), free(1, 1), b(1, 2, 1, "Sistemas", C.sistemas), free(1, 4), b(1, 5, 1, "MOPT", C.web),
+      b(2, 0, 1, "Xarxes", C.xarxes), b(2, 1, 1, "Tutoria", C.tutoria), free(2, 2), b(2, 4, 2, "Sistemas", C.sistemas),
+      b(3, 0, 1, "Hardware", C.hardware), b(3, 1, 1, "WEB", C.web), b(3, 2, 1, "Xarxes", C.xarxes), b(3, 4, 1, "Hardware", C.hardware), b(3, 5, 1, "Ofimàtica", C.ofimatica),
+      b(4, 0, 1, "WEB", C.web), free(4, 1), b(4, 2, 1, "Ofimàtica", C.ofimatica), free(4, 4, 2),
+    ],
+  };
+}
+
 export function newBlockId() {
   return id();
 }

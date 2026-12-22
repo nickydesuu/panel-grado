@@ -1,6 +1,6 @@
 {
   "name": "panel-grado",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "private": true,
   "scripts": {
     "dev": "node scripts/build-migrations.cjs && next dev -p 3100",
